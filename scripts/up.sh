@@ -59,16 +59,24 @@ CLUSTER_READY_EPOCH=$(date +%s)
 CLUSTER_READY_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 log "Cluster ready after $((CLUSTER_READY_EPOCH - START_EPOCH))s"
 
-# 3. Argo CD: installed once with Helm, then it manages itself from Git.
+# 3. Argo CD: the chart is rendered and applied once, then Argo CD manages itself from Git.
+# No Helm release is kept: Argo CD renders the same chart itself and takes the objects over.
+# The chart's pre-install Job (Redis secret) runs as an ordinary Job; Redis retries until it exists.
 if kubectl --context "$CONTEXT" -n argocd get deployment argocd-server >/dev/null 2>&1; then
   log "Argo CD already installed; it manages itself from Git"
 else
   log "Installing Argo CD chart ${ARGOCD_CHART_VERSION}"
-  helm upgrade --install argocd argo-cd \
+  kubectl --context "$CONTEXT" create namespace argocd --dry-run=client -o yaml |
+    kubectl --context "$CONTEXT" apply -f - >/dev/null
+  helm template argocd argo-cd \
     --repo "$ARGOCD_CHART_REPO" --version "$ARGOCD_CHART_VERSION" \
-    --namespace argocd --create-namespace \
-    --values gitops/bootstrap/argocd-values.yaml \
-    --kube-context "$CONTEXT" --wait --timeout 10m >/dev/null
+    --namespace argocd --values gitops/bootstrap/argocd-values.yaml |
+    kubectl --context "$CONTEXT" apply --server-side --field-manager=argocd-bootstrap \
+      --namespace argocd -f - >/dev/null
+  for workload in $(kubectl --context "$CONTEXT" -n argocd get deployments,statefulsets -o name); do
+    kubectl --context "$CONTEXT" -n argocd rollout status "$workload" --timeout=10m >/dev/null
+  done
+  log "Argo CD workloads rolled out"
 fi
 kubectl --context "$CONTEXT" apply -f gitops/bootstrap/root-app.yaml >/dev/null
 
