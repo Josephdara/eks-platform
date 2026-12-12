@@ -1,0 +1,31 @@
+# Argo CD manages its own release. The chart version must match
+# ARGOCD_CHART_VERSION in scripts/up.sh, which checks it before installing.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://argoproj.github.io/argo-helm
+      chart: argo-cd
+      targetRevision: 10.20.9
+      helm:
+        releaseName: argocd
+        valueFiles:
+          - $values/gitops/bootstrap/argocd-values.yaml
+    - repoURL: https://github.com/Josephdara/eks-platform.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    # No pruning here: a bad change should not let Argo CD delete parts of itself.
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      # Argo CD's CRDs are too large for client-side apply annotations.
+      - ServerSideApply=true
