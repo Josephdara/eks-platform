@@ -142,7 +142,7 @@ docker exec "$SMOKE_CONTAINER" rm /tmp/at-limit.bin
 docker exec "$SMOKE_CONTAINER" sh -c "head -c $((SIZE_LIMIT_BYTES + 1)) /dev/urandom > /tmp/over-limit.bin"
 check "file 1 byte over 50 MiB" 1 "Heuristics.Limits.Exceeded" /tmp/over-limit.bin
 
-if docker logs "$SMOKE_CONTAINER" 2>&1 | grep -q .; then
+if [ -n "$(docker logs "$SMOKE_CONTAINER" 2>&1)" ]; then
   log "PASS  clamd logs to the container output"
 else
   log "FAIL  clamd wrote nothing to the container output"; FAILURES=$((FAILURES + 1))
