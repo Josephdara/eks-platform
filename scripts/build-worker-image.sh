@@ -31,7 +31,7 @@ REMOTE_REVISION=$(git ls-remote origin refs/heads/main 2>/dev/null | cut -f1)
   fail "local HEAD ${GIT_REVISION:0:7} differs from origin/main ${REMOTE_REVISION:0:7}"
 [ -z "$(git status --porcelain -- app/worker)" ] || fail "app/worker has uncommitted changes"
 
-BASE_DIGEST=$(docker buildx imagetools inspect "$CLAMAV_BASE_TAG" | awk '/^Digest:/ {print $2; exit}')
+BASE_DIGEST=$(docker buildx imagetools inspect "$CLAMAV_BASE_TAG" | awk '/^Digest:/ && !d {d = $2} END {print d}')
 [[ "$BASE_DIGEST" == sha256:* ]] || fail "could not resolve the digest of $CLAMAV_BASE_TAG"
 CLAMAV_BASE="${CLAMAV_BASE_TAG}@${BASE_DIGEST}"
 log "Base: $CLAMAV_BASE"
@@ -68,7 +68,7 @@ done
 
 SIGTOOL_VERSION=$(docker run --rm --platform "$PLATFORM" --entrypoint sh "$SIGNATURES_IMAGE" -c \
   'sigtool --info $(ls /var/lib/clamav/daily.cvd /var/lib/clamav/daily.cld 2>/dev/null | head -n 1)' |
-  awk -F': *' '$1 == "Version" {print $2; exit}')
+  awk -F': *' '$1 == "Version" && !v {v = $2} END {print v}')
 [ "$SIGTOOL_VERSION" = "$DB_DAILY_VERSION" ] ||
   fail "sigtool reports daily version '${SIGTOOL_VERSION}', the header says '${DB_DAILY_VERSION}'"
 
