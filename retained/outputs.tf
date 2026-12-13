@@ -37,3 +37,38 @@ output "athena_workgroup" {
   description = "Athena workgroup for cost queries"
   value       = aws_athena_workgroup.cost.name
 }
+
+output "asset_bucket_name" {
+  description = "Bucket for uploads (incoming/) and derivatives (processed/)"
+  value       = aws_s3_bucket.assets.id
+}
+
+output "assets_table_name" {
+  description = "DynamoDB table holding asset records"
+  value       = aws_dynamodb_table.assets.name
+}
+
+output "work_queue_url" {
+  description = "SQS queue the worker consumes"
+  value       = aws_sqs_queue.work.id
+}
+
+output "work_dlq_url" {
+  description = "Dead-letter queue for work items that exhausted their receives"
+  value       = aws_sqs_queue.work_dlq.id
+}
+
+output "events_dlq_url" {
+  description = "Dead-letter queue for events EventBridge could not deliver"
+  value       = aws_sqs_queue.events_dlq.id
+}
+
+output "api_role_arn" {
+  description = "IAM role the API pods assume through EKS Pod Identity"
+  value       = aws_iam_role.workload["api"].arn
+}
+
+output "worker_role_arn" {
+  description = "IAM role the worker pods assume through EKS Pod Identity"
+  value       = aws_iam_role.workload["worker"].arn
+}
