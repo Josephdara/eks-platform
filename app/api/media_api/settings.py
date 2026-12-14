@@ -17,7 +17,8 @@ class Settings:
     region: str
     table_name: str
     bucket_name: str
-    test_owner_id: str
+    cognito_issuer: str
+    cognito_client_id: str
     form_seconds: int = 300
     # A DLQ message keeps its original enqueue time, so an unclaimed record must
     # outlive the form by the DLQ retention period.
@@ -32,8 +33,12 @@ def load() -> Settings:
         region=_required("AWS_REGION"),
         table_name=_required("ASSETS_TABLE"),
         bucket_name=_required("ASSET_BUCKET"),
-        test_owner_id=_required("TEST_OWNER_ID"),
+        cognito_issuer=_required("COGNITO_ISSUER"),
+        cognito_client_id=_required("COGNITO_CLIENT_ID"),
     )
-    if not re.fullmatch(r"[A-Za-z0-9-]{1,64}", settings.test_owner_id):
-        raise RuntimeError("TEST_OWNER_ID must be 1 to 64 letters, digits or hyphens")
+    region = re.escape(settings.region)
+    if not re.fullmatch(rf"https://cognito-idp\.{region}\.amazonaws\.com/{region}_[A-Za-z0-9]+", settings.cognito_issuer):
+        raise RuntimeError("COGNITO_ISSUER must be a user pool issuer in AWS_REGION")
+    if not re.fullmatch(r"[A-Za-z0-9]{1,128}", settings.cognito_client_id):
+        raise RuntimeError("COGNITO_CLIENT_ID must be 1 to 128 letters or digits")
     return settings

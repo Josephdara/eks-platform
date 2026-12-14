@@ -6,21 +6,18 @@ from fastapi import Depends, FastAPI, HTTPException, Path, Query
 from pydantic import BaseModel
 
 from . import settings as settings_module
+from .auth import Authenticator
 from .records import FormLimitReached, Records, new_asset_id
 from .storage import Storage
 
 settings = settings_module.load()
 records = Records(settings)
 storage = Storage(settings)
+authenticator = Authenticator(settings)
 app = FastAPI(title="Media API")
 
-
-def current_owner() -> str:
-    # Replaced by the Cognito token's subject once the API sits behind the ALB.
-    return settings.test_owner_id
-
-
-Owner = Annotated[str, Depends(current_owner)]
+# The Cognito access token's sub: immutable, unlike the username.
+Owner = Annotated[str, Depends(authenticator.owner)]
 OutputName = Annotated[str, Path(pattern=r"^[a-z0-9_-]{1,32}$")]
 
 

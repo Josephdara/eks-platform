@@ -44,7 +44,8 @@ cleanup
 docker run -d --name "$SMOKE_CONTAINER" --platform "$PLATFORM" \
   --read-only --tmpfs /tmp:rw,size=16m \
   --cap-drop ALL --security-opt no-new-privileges \
-  -e AWS_REGION="$REGION" -e ASSETS_TABLE=smoke -e ASSET_BUCKET=smoke -e TEST_OWNER_ID=smoke \
+  -e AWS_REGION="$REGION" -e ASSETS_TABLE=smoke -e ASSET_BUCKET=smoke \
+  -e COGNITO_ISSUER="https://cognito-idp.${REGION}.amazonaws.com/${REGION}_smoke" -e COGNITO_CLIENT_ID=smoke \
   -p "127.0.0.1:${SMOKE_PORT}:8080" "$LOCAL_IMAGE" >/dev/null
 
 HEALTH=""
@@ -60,6 +61,12 @@ if [ "$HEALTH" = '{"status":"ok"}' ]; then log "PASS  /healthz answers"; else lo
 
 API_UID=$(docker exec "$SMOKE_CONTAINER" sh -c 'grep "^Uid:" /proc/1/status' | awk '{print $2}')
 if [ "$API_UID" = "1000" ]; then log "PASS  the API runs as uid 1000"; else log "FAIL  the API runs as uid $API_UID"; FAILURES=$((FAILURES + 1)); fi
+
+NO_TOKEN=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${SMOKE_PORT}/assets")
+if [ "$NO_TOKEN" = "401" ]; then log "PASS  /assets without a token is refused"; else log "FAIL  /assets without a token returned $NO_TOKEN"; FAILURES=$((FAILURES + 1)); fi
+
+RS256=$(docker exec "$SMOKE_CONTAINER" python -c 'import jwt.algorithms as a; print(a.has_crypto and "RS256" in a.get_default_algorithms())')
+if [ "$RS256" = "True" ]; then log "PASS  RS256 verification is available"; else log "FAIL  RS256 verification is missing"; FAILURES=$((FAILURES + 1)); fi
 
 log "Python $(docker exec "$SMOKE_CONTAINER" python -c 'import platform; print(platform.python_version())')"
 [ "$FAILURES" -eq 0 ] || fail "$FAILURES smoke test(s) failed; nothing was pushed"

@@ -17,7 +17,11 @@ configMapGenerator:
       - ASSETS_TABLE=eks-platform-assets
       - ASSET_BUCKET=eks-platform-assets-048543278169-us-east-1
       - WORK_QUEUE_URL=https://sqs.us-east-1.amazonaws.com/048543278169/eks-platform-work
-      - TEST_OWNER_ID=test-owner
+  # API only: the Cognito pool and app client whose access tokens it accepts.
+  - name: api
+    literals:
+      - COGNITO_ISSUER=https://cognito-idp.us-east-1.amazonaws.com/us-east-1_1IJAOcNBf
+      - COGNITO_CLIENT_ID=2n42a7hg9r42rbk7koa1du1ogr
   # Worker only, so changing these restarts the worker and not the API.
   # The TEST_ switches drive the recovery drills and stay off otherwise.
   - name: worker

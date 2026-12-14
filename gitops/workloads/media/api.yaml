@@ -32,6 +32,8 @@ spec:
           envFrom:
             - configMapRef:
                 name: media
+            - configMapRef:
+                name: api
           ports:
             - name: http
               containerPort: 8080
