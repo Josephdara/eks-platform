@@ -13,14 +13,14 @@ This guide explains every part of the repository: what it does, how I configured
 | `gitops/apps/` | One Argo CD Application per component. Argo CD manages everything here. |
 | `gitops/workloads/media/` | The Kustomize base for the media API and worker |
 | `app/api/` | The media API: Python, FastAPI, its Dockerfile and locked dependencies |
-| `app/worker/` | The media worker: Python, libvips, ffmpeg and ClamAV in one image |
+| `app/worker/` | The media worker and the DLQ reconciler: Python, libvips, ffmpeg and ClamAV in one image |
 | `scripts/` | `up.sh` starts a session, `down.sh` ends it, `check-orphans.sh` looks for leftovers, and `build-api-image.sh` and `build-worker-image.sh` build, test and push the images |
 
 ## Why a disposable lab
 
 The cluster costs about $0.35 per hour while it runs, which is roughly $250 for a month left on. Most of that is the EKS control plane, two nodes and the NAT gateway, none of which do anything useful when nobody is working. So the expensive part is built at the start of a session and destroyed at the end.
 
-What makes that safe is the split between roots. Everything that holds data or identity (state, encryption key, image repositories, DNS zone, evidence, cost data) lives in roots that `down.sh` never touches. A full rebuild then only has to recreate compute and networking, and it proves the whole platform can come back from code. Mine takes about 14 minutes from approving the plan to every application being healthy.
+What makes that safe is the split between roots. Everything that holds data or identity (state, encryption key, image repositories, DNS zone, evidence, cost data) lives in roots that `down.sh` never touches. A full rebuild then only has to recreate compute, networking and the edge, and it proves the whole platform can come back from code. Mine took 15 to 22 minutes from approving the plan to every application being healthy, depending on how many add-ons Argo CD had to sync.
 
 The account is a lab account in `us-east-1`. AWS Free Tier credits are applied to it, and they will run out, so every change gets a cost check before it lands, and cost reports show usage before credits.
 
@@ -51,14 +51,16 @@ Inside the cluster, access uses **EKS access entries** in `API` mode. The cluste
 |---|---|---|
 | KMS key `alias/eks-platform-data` | Yearly rotation, 30-day deletion window, `prevent_destroy`. The key policy lets IAM policies grant use, and lets `terraform-admin` administer it. | Encrypts the asset bucket with SSE-KMS and S3 Bucket Keys. Each workload role gets only the key actions it needs. |
 | ECR `eks-platform/api` and `eks-platform/worker` | Immutable tags. Untagged images expire after 14 days, and each repository keeps at most 20 images. | Immutable tags mean a tag always points at the same image, which signing and promotion rely on. The lifecycle rules cap storage cost. |
-| Route 53 zone `eks.josephdara.com` | `prevent_destroy`, delegated from Cloudflare with four NS records | Will hold the API hostname and certificate validation records. Keeping the zone keeps its name servers, so the delegation never has to change. |
+| Route 53 zone `eks.josephdara.com` | `prevent_destroy`, delegated from Cloudflare with four NS records | Holds the certificate validation record, and the API hostname while a session runs. Keeping the zone keeps its name servers, so the delegation never has to change. |
 | Evidence bucket | Versioning, SSE-S3, public access blocked, TLS only, `prevent_destroy` | Stores raw results, such as each bootstrap run's timings and Git revision |
 | CUR 2.0 export | Hourly, with resource IDs and EKS split cost allocation data, Parquet, 33 selected columns, delivered to its own bucket | Per-resource and per-pod cost. The column list keeps the export and Athena scans small. |
 | Glue database and crawler | Crawler has no schedule and skips the export's `metadata/` folder | Builds the Athena table from the export. Run it by hand after the first delivery. |
 | Athena workgroup `eks-platform-cost` | Settings enforced, 1 GiB scan limit per query, results expire after 7 days | Caps the cost of a careless query |
 | Cost allocation tags | `project`, `env` and `repo` set to `Active` | Lets cost reports group by these tags. Every resource gets them through the provider's `default_tags`. |
 | Asset bucket, DynamoDB table, SQS queues, EventBridge rule and alarm | See [The media data path](#the-media-data-path-retainedassetstf-eventstf-recordstf) | Asset records, uploads and queued work survive a cluster rebuild |
-| IAM roles `eks-platform-api` and `eks-platform-worker` | Trusted by EKS Pod Identity for one service account each | See [Workload identity](#workload-identity-retainedworkload-identitytf-platformworkload-identitytf) |
+| Cognito user pools | A main pool for users and a second pool that only exists to test that its tokens are refused | See [Sign-in](#sign-in-retainedauthtf) |
+| ACM certificate for `api.eks.josephdara.com` | DNS-validated through the zone, `create_before_destroy` | Issued once and kept, so a rebuild never waits for validation |
+| Five IAM roles for pods | Trusted by EKS Pod Identity for one service account each | See [Workload identity](#workload-identity-retainedworkload-identitytf-platformworkload-identitytf) |
 
 The account-wide budget alert is not in Terraform. I created it in the console before anything else, so it was watching from the first resource.
 
@@ -88,14 +90,18 @@ The same partition also holds the upload slots, `slot#00` to `slot#24`. Asset ID
 
 Each pod gets AWS credentials from EKS Pod Identity. The Pod Identity agent add-on runs on every node, and EKS injects the credential endpoint and a token into any pod whose service account has an association.
 
-The two roles live in `retained/`, so they survive every rebuild. Their trust policies accept the Pod Identity service only when the session tags name this cluster's ARN, the `media` namespace and the role's own service account. The cluster name is fixed, so the ARN is the same after every rebuild and the trust never changes. The associations that link each service account to its role are in `platform/` and are recreated with the cluster.
+The roles live in `retained/`, so they survive every rebuild. Their trust policies accept the Pod Identity service only when the session tags name this cluster's ARN and the role's own namespace and service account. The cluster name is fixed, so the ARN is the same after every rebuild and the trust never changes. The associations that link each service account to its role are in `platform/` and are recreated with the cluster.
 
 The permissions follow what each pod does:
 
 - **API:** `PutObject` under `incoming/` (only so the presigned forms it signs are valid), `GetObject` under `processed/` (for download links), and `PutItem`, `GetItem` and `Query` on the table.
 - **Worker:** receive, delete and change visibility on the work queue; `GetObjectVersion` and `PutObjectVersionTagging` under `incoming/`; `PutObject` under `processed/`; and `GetItem` and `UpdateItem` on the table.
 
-Both get `kms:Decrypt` and `kms:GenerateDataKey` only through S3 and only for the asset bucket's encryption context. With Bucket Keys, that context is the bucket ARN rather than the object's, so KMS cannot separate the prefixes. The S3 statements do that. On the cluster, the worker's role was refused when it tried to write to `incoming/`.
+- **Reconciler:** receive, change visibility and read attributes on the work DLQ; `GetObjectVersion` under `incoming/` to confirm an upload version exists; and `GetItem` and `UpdateItem` on the table. It cannot delete, send or move messages, so a redrive always needs an operator.
+- **AWS Load Balancer Controller:** the IAM policy published with chart 3.7.1, kept as a file in `retained/policies/` so a chart upgrade is a reviewed policy change too.
+- **ExternalDNS:** list hosted zones, list and change records in this zone only, and only `CREATE`, `UPSERT` and `DELETE` on `A`, `AAAA` and `TXT` records. It cannot touch the certificate validation record or the NS records.
+
+The API and worker get `kms:Decrypt` and `kms:GenerateDataKey` only through S3 and only for the asset bucket's encryption context. With Bucket Keys, that context is the bucket ARN rather than the object's, so KMS cannot separate the prefixes. The S3 statements do that. On the cluster, the worker's role was refused when it tried to write to `incoming/`.
 
 ## The API: `app/api/`
 
@@ -103,7 +109,7 @@ A FastAPI app served by uvicorn on port 8080, with these endpoints:
 
 | Endpoint | What it does |
 |---|---|
-| `GET /healthz` | Readiness and liveness |
+| `GET /healthz` | Readiness and liveness. The only endpoint that needs no token, so the load balancer can health-check it. |
 | `POST /assets` | Takes `{"media_type": "image"}` or `"video"`, writes a `PENDING` record and returns a presigned POST form |
 | `GET /assets` | Lists the owner's assets, newest first, 20 per page by default, with an `after` cursor |
 | `GET /assets/{id}` | Returns one asset's status, outputs and rejection reason |
@@ -113,7 +119,7 @@ The form is a presigned POST rather than a PUT URL, because a POST policy can en
 
 An owner can hold 25 forms that have not expired. The API writes a slot item and the `PENDING` record in one DynamoDB transaction, each with a condition: the slot must be free or expired, and the record must be new. Two requests cannot take the same slot, and the 26th request gets `429` with a `Retry-After` header that says when the oldest form expires.
 
-Until sign-in exists, the owner comes from `TEST_OWNER_ID` in the workload config. Every record and key is scoped to the owner, so an asset belonging to someone else returns `404`.
+The owner is the `sub` claim of the caller's access token. Every record and key is scoped to it, so an asset belonging to someone else returns `404`, the same answer as an asset that does not exist.
 
 ## The worker: `app/worker/`
 
@@ -121,11 +127,43 @@ The worker runs one job at a time and sorts each message before it does any work
 
 - **Size before download.** `HeadObject` reads the exact version's size and rejects anything over the record's limit, so a file written to the bucket by other means is never downloaded in full.
 - **Type from bytes.** The worker reads the file's first bytes and accepts only JPEG, PNG, WebP, MP4 and WebM, and the detected type must match the media type the form was issued for. The uploaded content type is ignored, because the client controls it.
-- **Scan before decode.** clamd scans the file through a shared folder before any decoder opens it. A detection, or a file beyond clamd's scan limits, rejects the asset. A clamd error is retried.
+- **Scan first.** clamd scans the file through a shared folder before the type check and before any decoder opens it. A detection, or a file beyond clamd's scan limits, rejects the asset. A clamd error is retried. Scanning before the type check also means malware that is not a valid image, such as the EICAR test file, is reported as `malware` rather than `type`.
 - **Decoders locked down.** libvips blocks every loader and re-enables only JPEG, PNG and WebP, and the worker checks that the loader libvips picked matches the detected type. Images over 40 megapixels are rejected. ffprobe and ffmpeg run with the demuxer forced to the detected container, only that format and the `file` protocol allowed, and a 60 s timeout.
 - **Outputs.** A 512 px JPEG thumbnail at quality 85 with metadata stripped, or a 512 px poster frame taken 1 s into the video, plus `metadata.json` with the type, dimensions and, for video, the codec and duration.
 
-The worker also serves `/healthz`, which fails if the poll loop has not run for 10 minutes, and `/metrics`, which reports job counts by result and the version and build time of the loaded ClamAV daily database. On `SIGTERM` it stops polling and finishes the job in progress.
+The worker also serves `/healthz`, which fails if the poll loop has not run for 10 minutes, and `/metrics`, which reports job counts by result (`ready`, `rejected`, `retry`, `lost`, `discarded`), any drill switch that is on, and the version and build time of the loaded ClamAV daily database.
+
+### Recovery
+
+Every message is sorted on receipt by the asset's record, as the table in [architecture.md](../architecture.md#worker) shows. The pieces that keep work safe when something goes wrong:
+
+- **One conditional claim.** A single DynamoDB update binds the upload version, sets `PROCESSING`, records a new attempt ID and the message ID, sets a 90 s lease and removes the pending TTL. It only succeeds from `PENDING`, `FAILED`, or `PROCESSING` with an expired lease, so two workers can never both hold an asset.
+- **Heartbeats.** Every 30 s the worker extends its lease and keeps the message hidden until 30 s after the lease ends. If the worker dies, the message reappears only once another worker may claim.
+- **Publishing is conditional.** Outputs go under the attempt's own prefix, and `READY` is written only if the record still names this attempt and its lease is live. A worker that lost its lease logs `lost its lease and did not publish`, and its outputs are never referenced.
+- **Duplicates.** S3 can deliver an event twice, and each copy is its own SQS message. A copy whose ID differs from the recorded message is deleted while the lease is live, because the recorded message drives any retry.
+- **Shutdown.** The pod has a 300 s grace period. On `SIGTERM` the worker stops polling and finishes its job. At 270 s, if the job is still running, it clears the lease and makes the message visible so another worker starts at once.
+- **Retries and the DLQ.** A transient error, such as clamd being down, releases the lease and hides the message for `min(30 * 2^(n-1), 300)` seconds. After 5 receives SQS moves the message to the work DLQ.
+
+### The reconciler: `media_worker.reconcile`
+
+A DLQ message on its own does not say whether the work failed, so a redrive could repeat work that later succeeded, or leave an asset `PROCESSING` forever. The reconciler settles that first. It reads every DLQ message and decides per message:
+
+| Record | Action |
+|---|---|
+| `READY` or `REJECTED` | `terminal`: nothing to do, the redriven copy will be discarded |
+| `FAILED` | `already-failed` |
+| `PROCESSING`, same message, lease expired | `set-failed` with reason `retries-exhausted` |
+| `PROCESSING`, different message | `stale-message`: the recorded message drives the retry |
+| `PROCESSING`, lease still live | `lease-active`: not safe yet |
+| `PENDING`, key matches and the upload version exists | `set-failed`, binding that version and removing the pending TTL |
+
+Messages with no record, a key that is not an asset key, or a version other than the bound one are safe to redrive, because the worker discards them. A `PENDING` record whose key does not match, or whose version cannot be confirmed, is reported as not safe.
+
+Both `set-failed` updates are conditional, so if a worker claims the asset at the same moment, the update fails, the claim stands, and the reconciler reports `changed-meanwhile`. It makes every message it read visible again and ends with a verdict: `ready` when every message is settled, `not-ready` otherwise, or `empty`. It runs as a suspended CronJob, so it only runs when an operator creates a Job from it, and it has a `--pause-before-update` option that holds it between reading and writing, which the drills used to force that race.
+
+### Drill switches
+
+Three settings, `TEST_PAUSE_FIRST_ATTEMPT_SECONDS`, `TEST_EXTRA_JOB_SECONDS` and `TEST_SCANNER_UNAVAILABLE`, make the worker pause before publishing, hold a job longer, or treat the scanner as down. They let each recovery path be tested on the real cluster with real AWS services instead of mocks. They are off in Git, the worker logs a warning for each one that is on, and `/metrics` reports them, so a forgotten switch is visible.
 
 ## Images: `app/*/Dockerfile` and the build scripts
 
@@ -141,12 +179,15 @@ Both images are built the same way, so that a digest in Git describes exactly wh
 
 A Kustomize base with the namespace, both Deployments, their service accounts and the API Service. `gitops/apps/media.yaml` points Argo CD at it with automated sync, pruning and self-heal.
 
-- **Config.** A `configMapGenerator` holds the region, table, bucket, queue URL and test owner. Kustomize adds a hash of the contents to the ConfigMap's name, so a config change rolls the pods.
+- **Config.** A `configMapGenerator` makes four config maps: `media` (region, table, bucket, queue URL) for every pod, `api` (the Cognito issuer and app client), `worker` (lease, heartbeat, backoff and the drill switches) and `reconciler` (the DLQ URL). Kustomize adds a hash of the contents to each name, so a change rolls only the pods that use it.
 - **Images.** Both are referenced by digest in the `images` list. Promoting a release is a commit that changes a digest.
 - **Pod Security.** The namespace enforces the `restricted` profile. Every container runs as uid 1000 with a read-only root filesystem, the runtime's default seccomp profile, no privilege escalation and all capabilities dropped.
 - **ClamAV as a native sidecar.** clamd is an init container with `restartPolicy: Always`. Kubernetes starts it first, waits for its startup probe (`clamdscan --ping`, up to 3 minutes), then starts the worker, and on shutdown stops it after the worker, so a scan in progress can finish. The two containers share the clamd socket and the scan folder through `emptyDir` volumes with size limits.
 - **Sized from measurements.** clamd requests and is limited to 1,600 MiB: the measured peak of 1,245 MiB, from scanning a 40-megapixel PNG, plus 25 percent. The worker requests 512 MiB and is limited to 1 GiB, against a measured peak of 208 MiB. The API requests 128 MiB and is limited to 256 MiB, against a measured peak of 68 MiB.
+- **Ephemeral storage.** Each container requests and is limited in ephemeral storage. The worker gets up to 1.5 GiB for ffmpeg's temporary files, so a large video cannot fill the node's disk.
 - **Rollouts.** The worker uses the `Recreate` strategy, so two clamd copies never run at once, and a 300 s grace period, longer than the slowest job.
+- **Ingress.** One Ingress for the API host, described in [The edge](#the-edge-gitopsappsaws-load-balancer-controlleryaml-external-dnsyaml-platformedgetf).
+- **Reconciler.** A CronJob with `suspend: true` and no retries, running the worker image with its own service account.
 
 ## Network: `platform/vpc.tf`
 
@@ -154,7 +195,7 @@ The VPC is `10.40.0.0/16` with a public and a private subnet in each of two zone
 
 - **Zones are pinned by zone ID** (`use1-az1`, `use1-az2`), not by name. Zone names like `us-east-1a` map to different physical zones in each account. `use1-az3` was left out because it offers none of the m7i, m6i or t3 large instance types.
 - **Private subnets are /19.** The VPC CNI gives every pod a real VPC IP address, so pod density is limited by subnet size.
-- **Public subnets** are tagged `kubernetes.io/role/elb` and private ones `kubernetes.io/role/internal-elb`, so the AWS Load Balancer Controller can find them later.
+- **Public subnets** are tagged `kubernetes.io/role/elb` and private ones `kubernetes.io/role/internal-elb`, so the AWS Load Balancer Controller finds them without subnet IDs in Git. The API load balancer sits in the public subnets.
 - **One NAT gateway** in the first zone handles internet egress for both. A second one would double that cost for a resilience a lab does not need.
 - **S3 and DynamoDB gateway endpoints** are free and keep that traffic, including ECR image layers, off the NAT gateway.
 
@@ -170,6 +211,36 @@ The VPC is `10.40.0.0/16` with a public and a private subnet in each of two zone
 - **System node group:** two `m6i.large` On-Demand nodes on Amazon Linux 2023, fixed at two. A custom launch template requires IMDSv2 with a hop limit of 1, so pods cannot reach the node's instance credentials, and gives each node an encrypted 20 GiB gp3 root volume.
 - **Tags on nodes.** The provider's `default_tags` do not reach instances that a managed node group launches. The launch template copies them onto instances, volumes and network interfaces so cost reports can see them.
 
+## The edge: `gitops/apps/aws-load-balancer-controller.yaml`, `external-dns.yaml`, `platform/edge.tf`
+
+**AWS Load Balancer Controller** (chart 3.7.1) turns the API Ingress into an internet-facing ALB.
+
+- **Region and VPC are set explicitly.** Pods cannot read instance metadata because of the hop limit of 1, so the controller is given the region and finds the VPC by its `Name` tag.
+- **Target type `ip`.** The ALB sends traffic straight to pod IPs, which the VPC CNI makes routable, with no NodePort hop.
+- **HTTPS only.** The listener is 443 with `ELBSecurityPolicy-TLS13-1-2-2021-06`. There is no port 80 listener to redirect from. The controller finds the ACM certificate by the Ingress host, so a replaced certificate needs no change in Git.
+- **Two replicas**, so its admission webhooks keep answering while one pod restarts. The Service webhook is off, because nothing here uses LoadBalancer Services.
+
+**The security group** comes from Terraform in `platform/edge.tf`, not from the controller. It allows 443 only from `admin_cidr`, which lives in a gitignored `terraform.tfvars`, so my IP never reaches the public repository. The Ingress refers to the group by name, and the controller adds the rule that lets the ALB reach the pods.
+
+**ExternalDNS** (chart 1.24.0) watches Ingresses and writes the API hostname into the retained zone, with a TXT record that marks it as its own. `policy: sync` means it also deletes the record when the Ingress goes, which the teardown relies on. `domainFilters` and its IAM role both limit it to this one zone.
+
+**The certificate** is in `retained/`, validated through a CNAME in the same zone. Requesting and validating a certificate every session would add minutes to each rebuild, and a kept certificate costs nothing. Between sessions no load balancer uses it, so ACM marks it ineligible for managed renewal, and the runbook covers replacing it.
+
+## Sign-in: `retained/auth.tf`
+
+**The user pool** is on the Lite tier with `AllowAdminCreateUserOnly`, so nobody can sign themselves up; Cognito answers a sign-up call with `NotAuthorizedException`. Account recovery is admin only, passwords need 14 characters with all four character classes, and the pool has deletion protection and `prevent_destroy`, because deleting it would change every user's `sub` and orphan their assets.
+
+**App clients** have no secret and allow only `ADMIN_USER_PASSWORD_AUTH` and refresh tokens, so tokens are issued only to callers with AWS credentials for the pool. Access and ID tokens last 60 minutes. A second client, `other`, and a second pool exist only so the tests can show that their tokens are refused.
+
+**The API checks every token itself** with PyJWT:
+
+- the signature, with RS256 only, against the key from the pool's JWKS endpoint that matches the token's `kid`
+- `iss` equals the pool's issuer URL, and `exp` has not passed, allowing 30 s of clock skew
+- `token_use` is `access`, so an ID token is refused
+- `client_id` is the `api` client, so a token from another client of the same pool is refused
+
+Any failure is `401`. If the JWKS endpoint cannot be reached the API returns `503`, so an outage is not mistaken for a bad token. I checked tokens in the API rather than at the load balancer, because the API needs the `sub` for every ownership check anyway, and this keeps one place where the rules live.
+
 ## GitOps: `gitops/`
 
 Argo CD runs the app of apps pattern. `up.sh` applies one root Application, which points at `gitops/apps/`. Every file there is another Application.
@@ -178,7 +249,7 @@ Argo CD runs the app of apps pattern. `up.sh` applies one root Application, whic
 
 The values file turns off Dex (no SSO) and notifications, keeps the Argo CD server internal, and sets CPU and memory requests on every component. EKS split cost allocation only counts pods that have requests.
 
-`metrics-server` is the first add-on managed from Git. It gives `kubectl top`. The media containers were sized from cgroup peak memory instead, because `kubectl top` shows current use, not the peak.
+`metrics-server` gives `kubectl top`. The AWS Load Balancer Controller and ExternalDNS are the two other add-ons, each one Application file. The media containers were sized from cgroup peak memory instead, because `kubectl top` shows current use, not the peak.
 
 ### Why `up.sh` does not use `helm install`
 
@@ -195,11 +266,11 @@ I also kept cluster installs out of Terraform. Configuring Terraform's Kubernete
 4. Waits until every Application in `gitops/apps/` is `Synced` and `Healthy`.
 5. Writes a results file with timings, the Kubernetes version, the Git revision and each Application's status, and uploads it to the evidence bucket.
 
-**`down.sh`** follows the teardown order in [architecture.md](../architecture.md#teardown-order). Steps for things that do not exist yet are skipped, so the script does not need rewriting when load balancers, volumes or Karpenter arrive. Terraform still asks for your `yes`.
+**`down.sh`** follows the teardown order in [architecture.md](../architecture.md#teardown-order). The load balancer, its target groups and security groups are not in Terraform state, so the script deletes the Ingress while the controller still runs and waits up to 10 minutes for them to go, then waits for ExternalDNS to remove its records. Only then does `terraform destroy` run, so it never trips over a security group the controller still uses. Steps for things that do not exist yet, such as volumes or Karpenter nodes, are skipped. Terraform still asks for your `yes`.
 
 **`build-api-image.sh` and `build-worker-image.sh`** build an image, run its smoke tests, ask before pushing to ECR, and print the digest to put in `gitops/workloads/media/kustomization.yaml`. See [Images](#images-appdockerfile-and-the-build-scripts).
 
-**`check-orphans.sh`** is read-only. It looks for 13 kinds of resource still tied to the cluster, by cluster tags or by the `project` tag: the cluster itself, instances, load balancers, network interfaces, security groups, EBS volumes, launch templates, instance profiles, NAT gateways, Elastic IPs, VPCs, the EKS log group, and Route 53 records other than the zone's own NS and SOA. It exits with an error if it finds any.
+**`check-orphans.sh`** is read-only. It looks for 14 kinds of resource still tied to the cluster, by cluster tags or by the `project` tag: the cluster itself, instances, load balancers, target groups, network interfaces, security groups, EBS volumes, launch templates, instance profiles, NAT gateways, Elastic IPs, VPCs, the EKS log group, and `A`, `AAAA` or `TXT` records in the zone, which only ExternalDNS writes. It exits with an error if it finds any.
 
 ## Other ways to do this
 
@@ -217,5 +288,11 @@ I also kept cluster installs out of Terraform. Configuring Terraform's Kubernete
 - [Using Lambda with S3](https://docs.aws.amazon.com/lambda/latest/dg/with-s3.html): processing uploads with functions instead of pods.
 - [KEDA AWS SQS scaler](https://keda.sh/docs/latest/scalers/aws-sqs/): scales workers on queue depth, down to zero.
 - [Kubernetes sidecar containers](https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/): how native sidecars start before and stop after the main container.
+- [AWS Load Balancer Controller](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/) and the [Gateway API](https://gateway-api.sigs.k8s.io/): Ingress is the older and simpler Kubernetes routing API. The Gateway API splits the load balancer and its routes between teams.
+- [ExternalDNS](https://kubernetes-sigs.github.io/external-dns/latest/): the controller used here. The other route is writing records in Terraform, which needs the load balancer's name before it exists.
+- [cert-manager](https://cert-manager.io/docs/): issues certificates inside the cluster, often from Let's Encrypt. ACM is free with an ALB and keeps private keys out of the cluster.
+- [ALB user authentication](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/listener-authenticate-users.html) and [API Gateway JWT authorizers](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-jwt-authorizer.html): checking tokens at the edge instead of in the API.
+- [Verifying a Cognito JSON web token](https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-tokens-verifying-a-jwt.html): the checks the API makes, as AWS documents them.
+- [SQS dead-letter queue redrive](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-configure-dead-letter-queue-redrive.html): the move task used after reconciliation.
 - [Terraform S3 backend](https://developer.hashicorp.com/terraform/language/backend/s3): state locking options, including the DynamoDB table this repo does not use.
 - [EKS Kubernetes version lifecycle](https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html), [EKS pricing](https://aws.amazon.com/eks/pricing/) and [PrivateLink pricing](https://aws.amazon.com/privatelink/pricing/): the sources for the support and cost figures above.

@@ -1,6 +1,6 @@
 # eks-platform
 
-I built a rebuildable EKS platform on AWS with Terraform and Argo CD, and it runs an event-driven media pipeline. One command creates the network, the cluster and everything Argo CD manages from Git. Another tears it all down and proves nothing was left behind. Uploads go straight to S3, EventBridge routes each one to an SQS queue, and a worker scans it with ClamAV, makes a thumbnail or video poster, and records the result in DynamoDB.
+I built a rebuildable EKS platform on AWS with Terraform and Argo CD, and it runs an event-driven media pipeline. One command creates the network, the cluster and everything Argo CD manages from Git. Another tears it all down and proves nothing was left behind. Users sign in with Amazon Cognito and reach the API over HTTPS through an Application Load Balancer. Uploads go straight to S3, EventBridge routes each one to an SQS queue, and a worker scans it with ClamAV, makes a thumbnail or video poster, and records the result in DynamoDB. Interrupted work is recovered through leases, a dead-letter queue and a reconciler, and I tested each recovery path on the running cluster.
 
 If you want to run it yourself, start with the [runbook](docs/RUNBOOK.md).
 
@@ -10,16 +10,43 @@ If you want to run it yourself, start with the [runbook](docs/RUNBOOK.md).
 
 | Check | Result |
 |---|---|
-| Rebuild from nothing, from approving the plan to every Argo CD Application `Synced` and `Healthy` | **898 s** (about 15 minutes) |
+| Rebuild from nothing with 4 Argo CD Applications, from approving the plan to every Application `Synced` and `Healthy` | **898 s** (about 15 minutes) |
 | ...of which Terraform, until both nodes were `Ready` | 806 s |
-| ...of which installing Argo CD and syncing its four Applications, including the media workload | 92 s |
+| ...of which installing Argo CD and syncing its Applications, including the media workload | 92 s |
+| Rebuild from nothing with 6 Applications, adding the AWS Load Balancer Controller and ExternalDNS | **1,289 s**: 983 s Terraform, 306 s Argo CD |
 | Bootstrap on a cluster that already existed | 79 s |
-| Disposable resources created and destroyed per cycle | 34 and 34 |
-| Latest teardown with the orphan check | Clean on all 13 resource checks |
-| Retained resources through each rebuild | 50, and `terraform plan` reports no changes |
+| Disposable resources created and destroyed per cycle | 40 and 40 |
+| Latest teardown with the orphan check | Clean on all 14 resource checks |
+| Retained resources through each rebuild | 64, and `terraform plan` reports no changes |
 | Cost pipeline: CUR 2.0 export to Glue crawler to Athena | Working. The crawler built one 33-column table in 40 s, and both test queries succeeded, scanning 2,658 and 4,034 bytes. |
 
 The scripts don't record teardown time. Each teardown took about 10 minutes.
+
+### Edge and sign-in
+
+| Check | Result |
+|---|---|
+| HTTPS | Every drill request went to `https://api.eks.josephdara.com` with curl's certificate and hostname checks on. The load balancer listens on 443 only, with a TLS 1.3 and 1.2 policy, and its security group allows one admin address. |
+| Self-service sign-up | Refused by Cognito with `NotAuthorizedException` |
+| Tokens the API must refuse | **6 of 6 got 401**: no token, an ID token, an access token from another app client, one from another user pool, one with an altered signature, and a malformed token |
+| Two test users | Each uploaded an image, saw only their own asset in the list, and downloaded their own thumbnail (200, a valid JPEG) |
+| Cross-user access | **4 of 4 got 404**: each user asking for the other's status and thumbnail |
+| Ownership in the data | Each record's owner is the user's Cognito `sub`, the upload key sits under that `sub`, and each downloaded thumbnail's SHA-256 matched the object in S3 |
+
+### Recovery drills
+
+Each drill ran on the live cluster against real AWS services. Drill switches in the worker's config, set through Git, made a worker pause, hold a job longer or treat the scanner as down. Steps done by hand are named in the table.
+
+| Drill | What I did | Result |
+|---|---|---|
+| Stale attempt | Paused worker A for 240 s after it wrote its outputs and before it published | Worker B claimed the asset 120 s after A (the 90 s lease plus a 30 s margin) and published `READY`. A woke, found it had lost its lease and did not publish. A replay of the original event was discarded. The API served the exact object B published. |
+| Duplicate during a long job | Held one job for 480 s, more than five lease periods, and sent a duplicate event | Heartbeats kept one lease for the whole job. The other worker deleted the duplicate without claiming. One attempt, `READY`, the pending TTL gone after the claim and at `READY`, nothing in the DLQ. |
+| Malware | Uploaded the EICAR test file as an image | `REJECTED` with reason `malware` 0.25 s after the claim, no outputs, upload tagged for cleanup. A replay left it `REJECTED`. |
+| Scanner outage | Marked the scanner as down | 5 receives with backoff of 30, 60, 120 and 240 s, then the DLQ. The reconciler set `FAILED` and the API reported `FAILED` before redrive. With the scanner back, a worker claimed the redriven message and reached `READY` 0.5 s later. A stale copy sent to the DLQ afterwards was reconciled as `terminal` and discarded on redrive, so `READY` held. |
+| Oversized uploads | Sent 10,485,761 bytes, one over the image limit, through the upload form and directly to `incoming/` with admin credentials | S3 refused the form upload with `400 EntityTooLarge`. The direct write was `REJECTED` with reason `size` by the `HeadObject` check 65 ms after the claim, with no scan or decode logged. |
+| Scale in during a job | Scaled the worker from 2 to 1 replica through Git during a 240 s job. By hand: a deletion-cost annotation so the busy pod was the one removed. | The pod got `SIGTERM`, finished and published `READY` 3 min 39 s later, and exited at 3 min 41 s, inside the 300 s grace period. One claim; the other pod logged nothing for the asset. |
+| Database writes denied | By hand: an IAM deny on the worker's DynamoDB writes, then two uploads | Each message failed its claim 5 times, 300 s apart, and reached the DLQ with the record still `PENDING`. With the deny removed, the reconciler set one asset `FAILED`, bound its upload version and removed its TTL. During a 120 s reconciler pause, a worker claimed the other asset: the claim was kept, and the reconciler reported `changed-meanwhile` and refused to give a `ready` verdict. A second run gave `ready`. After redrive both assets were `READY`. |
+| Teardown | Ran `down.sh` after the drills | 40 resources destroyed, clean on all 14 orphan checks, no DNS records left by ExternalDNS, the certificate kept, the `retained/` plan unchanged, every queue empty |
 
 ### Media pipeline on the cluster
 
@@ -35,38 +62,49 @@ The scripts don't record teardown time. Each teardown took about 10 minutes.
 | Event routing | 8 uploads, 8 rule matches, 8 queue messages, 0 failed deliveries. The 10 output objects the worker wrote created no work. All queues and dead-letter queues ended empty. |
 | Memory, measured per container | clamd 1,245 MiB peak, worker 208 MiB, API 68 MiB |
 
-Raw results are in my private evidence bucket. Each bootstrap file holds the run's timings, Kubernetes version, Git revision and every Application's status. The media pipeline file holds every check with its verdict and detail, the pod checks and the memory measurements. Each cost file holds an Athena query's full output.
+These checks ran before sign-in existed, with every request acting as one test owner.
+
+### Raw results
+
+Raw results are in my private evidence bucket. Each bootstrap file holds the run's timings, Kubernetes version, Git revision and every Application's status. The media pipeline file holds every check with its verdict and detail, the pod checks and the memory measurements. Each cost file holds an Athena query's full output. The drill files hold every check with its verdict, and the server-side notes hold the log times, record states and checksums behind them. `VOID-RUNS.txt` names three results files that are not evidence and says why.
 
 - `s3://eks-platform-evidence-<account-id>-us-east-1/bootstrap/bootstrap-20261212T192216Z.json` (bootstrap on an existing cluster)
 - `s3://eks-platform-evidence-<account-id>-us-east-1/bootstrap/bootstrap-20261214T031035Z.json` (rebuild from nothing with the media workload)
+- `s3://eks-platform-evidence-<account-id>-us-east-1/bootstrap/bootstrap-20261214T181506Z.json` (rebuild from nothing with the load balancer controller and ExternalDNS)
 - `s3://eks-platform-evidence-<account-id>-us-east-1/phase2/phase2-checks-20261214T031316Z.json` (media pipeline checks and measurements)
+- `s3://eks-platform-evidence-<account-id>-us-east-1/phase3/` (edge, sign-in and recovery drills, one client file and one server-side note per drill)
 - `s3://eks-platform-evidence-<account-id>-us-east-1/measurements/measurements-20261213T214311Z.json` (first clamd sizing and Pod Identity check)
 - `s3://eks-platform-evidence-<account-id>-us-east-1/cost/cur-by-service-and-project-2026-12-athena-252b468f-4b18-4c12-ac5d-4d748f120a30.csv` (cost by service and `project` tag)
 - `s3://eks-platform-evidence-<account-id>-us-east-1/cost/cur-line-item-types-2026-12-athena-dacff04d-f277-4ad4-ba1b-4200e0010173.csv` (usage and credit lines)
 
 ## What I built
 
-- **Three Terraform roots, split by lifetime.** `bootstrap/` holds the state bucket. `retained/` holds what survives between sessions: a KMS key, ECR repositories, a Route 53 zone, an evidence bucket, a CUR 2.0 cost export queried with Athena, and the media pipeline's data layer. `platform/` holds the VPC, NAT gateway, EKS cluster and Pod Identity associations, and is destroyed after every session.
+- **Three Terraform roots, split by lifetime.** `bootstrap/` holds the state bucket. `retained/` holds what survives between sessions: a KMS key, ECR repositories, a Route 53 zone, an evidence bucket, a CUR 2.0 cost export queried with Athena, the media pipeline's data layer, the Cognito user pools, the API's certificate and the workload roles. `platform/` holds the VPC, NAT gateway, EKS cluster, the load balancer's security group and Pod Identity associations, and is destroyed after every session.
 - **Remote state** in S3 with native locking, versioning and encryption. The Terraform code holds no account IDs or bucket names.
 - **An EKS 1.37 cluster** on the standard support price, with access entries instead of the `aws-auth` ConfigMap, a public endpoint limited to one IP, IMDSv2 with a hop limit of 1 on every node, and pinned managed add-ons.
 - **GitOps from the first minute.** A script installs Argo CD once, and Argo CD then manages its own upgrades, every add-on and the media workload from `gitops/`. A release is a Git change to an image digest.
+- **A public edge with a narrow door.** The AWS Load Balancer Controller creates an internet-facing ALB for the API Ingress, using an ACM certificate validated through Route 53. ExternalDNS publishes the hostname and removes it when the Ingress goes. The ALB's security group comes from Terraform and admits only the admin address.
+- **Sign-in with Amazon Cognito.** Self-service sign-up is off and test users are created by an administrator. The API accepts only access tokens from one app client, checks the signature against the pool's published keys, and checks issuer, `token_use`, `client_id` and expiry. Every record and key is scoped to the token's `sub`, so another user's asset returns 404.
 - **An event-driven data layer** that outlives the cluster: an S3 bucket encrypted with the KMS key, a DynamoDB table, an EventBridge rule, an SQS work queue, and dead-letter queues for both the work and the event delivery, with an alarm on failed deliveries.
-- **Least-privilege workload identity.** Each pod gets its own IAM role through EKS Pod Identity. The roles trust only their own service account in this cluster, and S3 permissions are split by prefix: the API signs uploads to `incoming/`, and the worker reads `incoming/` and writes `processed/`.
+- **Recovery for interrupted work.** A claim is one conditional DynamoDB write that sets a 90 s lease. Heartbeats renew it, a lost lease lets another worker take over, and a stale worker cannot publish. A worker finishes its job on `SIGTERM` within a 300 s grace period. After 5 failed receives a message lands in the DLQ, and a reconciler marks the asset `FAILED` only where it can prove retries are exhausted, before an operator redrives.
+- **Least-privilege workload identity.** Each pod gets its own IAM role through EKS Pod Identity. The roles trust only their own service account in this cluster. S3 permissions are split by prefix, the reconciler cannot delete or redrive messages, and ExternalDNS may only change address and TXT records in one zone.
 - **Hardened containers.** Both images are built from digest-pinned bases with hash-locked dependencies, run as a non-root user with a read-only root filesystem, and pass smoke tests before they are pushed. ClamAV runs beside the worker as a native sidecar.
-- **Ordered teardown and an orphan check** that looks for leftover instances, load balancers, network interfaces, security groups, volumes, launch templates, instance profiles, NAT gateways, Elastic IPs, VPCs, log groups and DNS records.
+- **Ordered teardown and an orphan check** that deletes the Ingress first and waits for the load balancer, its target groups, security groups and DNS records to go, then looks for leftover instances, load balancers, target groups, network interfaces, security groups, volumes, launch templates, instance profiles, NAT gateways, Elastic IPs, VPCs, log groups and DNS records.
 - **Cost controls:** a $50 budget alert created before anything else, short log retention, ECR lifecycle rules, S3 lifecycle rules that expire each upload a day after the worker finishes with it, an Athena scan limit, cost allocation tags, and EKS split cost allocation that divides each node's cost across its pods by their resource requests.
 
-The running platform costs about $0.35 per hour at list prices. The media workload runs on the existing nodes, so it adds nothing to that. While the platform is down, the retained resources cost about $1.70 per month.
+The running platform costs about $0.38 per hour at list prices, of which the load balancer and its public IPv4 addresses add about $0.03. The media workload runs on the existing nodes, so it adds nothing to that. While the platform is down, the retained resources cost about $1.70 per month.
 
 ## Problems I diagnosed and solved
 
 **ClamAV's memory limit was sized from the wrong input.** I first sized clamd from scans of 50 MiB random files, which peaked at 1,015 MiB, and set 1,280 MiB. On the cluster, the largest accepted inputs pushed it to 1,245 MiB, 97 percent of the limit. Measuring each input alone on a fresh pod showed the 40-megapixel PNG set the peak (1,236 MiB), not the 47 MiB video (1,009 MiB). I raised the limit to 1,600 MiB through Git, Argo CD rolled it out, and the run was repeated against the new limit. Sizing now uses the largest accepted file of each type, measured on the cluster.
 
+**The type check hid the malware scanner.** ClamAV only detects the EICAR test file at byte 0, so an EICAR upload was rejected by the type check before the scanner saw it, and the malware path could not be tested end to end. The worker now scans every upload before it checks the type, so nothing reaches a parser unscanned. An EICAR upload through the pipeline was then `REJECTED` with reason `malware`. The image build still runs the real clamd and fails unless EICAR and an over-limit file are both reported.
+
+**The API and the cluster stopped answering partway through testing.** Requests to the load balancer and to the Kubernetes API timed out with no error. Both allow a single `/32`, and my public IP had changed. Updating `admin_cidr` and applying `platform/` changed 2 resources in 1 min 15 s, and both answered again. The drill scripts now check `/healthz` first and stop with a message that names `admin_cidr`, and every request has a timeout, so a changed IP shows up as a clear stop instead of a hang.
+
 **The image library still accepted formats I never meant to support.** libvips' untrusted-loader switch left GIF, TIFF, HEIF and PPM decoding enabled. The worker now blocks every loader and re-enables only JPEG, PNG and WebP, and the image build fails if a GIF is not refused.
 
 **A dependency shipped no binary wheel.** Newer pyvips releases are source-only, and the older wheel lacked the call that blocks loaders. The image now builds pyvips from a hash-pinned source archive with hash-pinned build tools, and every other package must come as a hashed wheel.
-
-**The malware path could not be tested through the pipeline.** ClamAV only detects the EICAR test file at byte 0, so an EICAR upload is rejected by the type check before it reaches the scanner. Detection is tested where it can be: the worker image build runs the real clamd and signature set, and fails unless EICAR and an over-limit file are both reported as found.
 
 **The EKS console showed no Kubernetes objects.** The cluster only grants access through explicit access entries, and the root user has none. Console work now goes through the `bootstrap` IAM user and a role switch to `terraform-admin`, the same identity Terraform uses, and the runbook covers it.
 
@@ -83,13 +121,13 @@ The running platform costs about $0.35 per hour at list prices. The media worklo
 | Path | What it holds |
 |---|---|
 | [`architecture.md`](architecture.md) | How the platform fits together, and the design decisions |
-| [`docs/RUNBOOK.md`](docs/RUNBOOK.md) | Setup, start, stop, building images, trying the API and troubleshooting |
+| [`docs/RUNBOOK.md`](docs/RUNBOOK.md) | Setup, start, stop, building images, signing in, recovery procedures and troubleshooting |
 | [`docs/GUIDE.md`](docs/GUIDE.md) | What each component does and why it's configured that way |
 | `bootstrap/`, `retained/`, `platform/` | Terraform roots |
-| `app/api/`, `app/worker/` | The media API and worker, with their Dockerfiles and locked dependencies |
+| `app/api/`, `app/worker/` | The media API, the worker and reconciler, with their Dockerfiles and locked dependencies |
 | `gitops/` | Argo CD bootstrap, Applications and the media workload manifests |
 | `scripts/` | `up.sh`, `down.sh`, `check-orphans.sh`, and the two image build scripts |
 
 ## Scope
 
-This covers the infrastructure, cluster, GitOps bootstrap, teardown, cost reporting, and the media pipeline's storage, events, identity, API and worker. The worker's lease takeover, heartbeat and retry backoff are built in but were not triggered on the cluster. Authentication with Cognito, the public load balancer, KEDA and Karpenter scaling, signed releases, observability, and per-pod cost figures from split cost allocation come next. Full results are in the files listed above.
+This covers the infrastructure, cluster, GitOps bootstrap, teardown, cost reporting, the edge and sign-in, and the media pipeline with its recovery paths. KEDA and Karpenter scaling, signed releases, observability, per-pod cost figures, a fallback when one zone lacks node capacity, cleanup of outputs from attempts that never published, and Argo CD settings for the load balancer controller's webhook certificate come next. The drill notes record what each drill could not observe directly. Full results are in the files listed above.
