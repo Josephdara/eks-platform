@@ -1,8 +1,8 @@
 # Runbook
 
-This runbook takes you from an empty AWS account to a running EKS cluster where Argo CD manages its own install and its add-ons from Git. When you finish a session, it tears everything disposable down and proves nothing was left behind.
+This runbook takes you from an empty AWS account to a running EKS cluster where Argo CD manages its own install, its add-ons and the media API and worker from Git. It shows how to build the two images, upload a file through the API and get a thumbnail back. When you finish a session, it tears everything disposable down and proves nothing was left behind.
 
-**Expected result:** `./scripts/up.sh` ends with `All Applications Synced and Healthy`, and `./scripts/down.sh` ends with `No orphaned resources found.`
+**Expected result:** `./scripts/up.sh` ends with `All Applications Synced and Healthy`, an uploaded image reaches `READY` with a thumbnail, and `./scripts/down.sh` ends with `No orphaned resources found.`
 
 Everything runs in `us-east-1`.
 
@@ -19,6 +19,7 @@ Everything runs in `us-east-1`.
 | AWS CLI | 2.43.3 |
 | kubectl | 1.37.0 |
 | Helm | 4.2.1 |
+| Docker with Buildx | 29.8.0 |
 | jq | any recent |
 | git | 2.54 |
 | GitHub CLI (`gh`) | 2.96.0, optional |
@@ -36,6 +37,9 @@ These are mine. Change them to yours before you run anything.
 | `terraform-admin` | `retained/data.tf`, `platform/data.tf` | The admin role name, if you use a different one |
 | `bootstrap`, `saa-lab`, `saa-lab-tf` | `~/.aws/config`; the scripts default to `saa-lab-tf` | Your profile names. Set `AWS_PROFILE` when you run the scripts if yours differ. |
 | `<mfa-device-name>` | `~/.aws/config` | The name of your IAM user's MFA device |
+| `048543278169` | `gitops/workloads/media/kustomization.yaml`: `ASSET_BUCKET`, `WORK_QUEUE_URL` and both image names | Your account ID. Copy the values from `terraform output` in `retained/`. |
+| Both image `digest` values | `gitops/workloads/media/kustomization.yaml` | The digests of your own images, printed by the build scripts |
+| `test-owner` | `TEST_OWNER_ID` in `gitops/workloads/media/kustomization.yaml` | Optional. Every API request acts as this owner until sign-in exists. |
 
 ## One-time setup outside code
 
@@ -167,9 +171,9 @@ AWS_PROFILE=saa-lab-tf terraform init -backend-config=backend.hcl
 AWS_PROFILE=saa-lab-tf terraform apply
 ```
 
-Expect `29 added`. This creates the KMS key, two ECR repositories, the Route 53 zone, the evidence bucket, the CUR export bucket and export, the Glue database and crawler, the Athena workgroup and the cost allocation tags.
+The plan creates 50 resources: the KMS key, two ECR repositories, the Route 53 zone, the evidence bucket, the CUR export with its bucket, Glue database, crawler and Athena workgroup, the cost allocation tags, and the media pipeline's data layer. That last part is the asset bucket, the DynamoDB table, the work queue and two dead-letter queues, the EventBridge rule with its alarm, and the IAM roles for the API and worker pods.
 
-The KMS key, the Route 53 zone and the three buckets have `prevent_destroy` set. Terraform refuses to delete them, on purpose.
+The KMS key, the Route 53 zone, the three buckets and the DynamoDB table have `prevent_destroy` set. Terraform refuses to delete them, on purpose. The table also has deletion protection.
 
 **Check it worked.** List the zone's name servers, which you need for the next step:
 
@@ -227,6 +231,36 @@ admin_cidr = "<admin-ip>/32"
 
 If your IP changes later, update this file before the next `up.sh` run, or `kubectl` cannot reach the cluster.
 
+### 6. Build and publish the images
+
+The media workload runs two images from your ECR repositories. Build both before your first session, or the `media` Application cannot start.
+
+Each build script checks that Docker is running, that your local `HEAD` matches `origin/main` and that the app folder has no uncommitted changes. It then resolves the base image to a digest, builds for `linux/amd64`, runs smoke tests in a container with the same restrictions as the pod, and asks before pushing.
+
+```bash
+aws sts get-caller-identity --profile saa-lab
+```
+
+```bash
+./scripts/build-api-image.sh
+```
+
+```bash
+./scripts/build-worker-image.sh
+```
+
+The worker build downloads the current ClamAV signatures into the image and refuses to continue if they are more than 48 hours old. The image is about 400 MB compressed.
+
+**Check it worked.** Every smoke test line starts with `PASS`, you type `yes` at `Push ...? Type yes to continue:`, and the last line prints the digest:
+
+```text
+Pin this in GitOps: <account-id>.dkr.ecr.us-east-1.amazonaws.com/eks-platform/worker@sha256:...
+```
+
+Put each digest into `gitops/workloads/media/kustomization.yaml`, then commit and push. If a cluster is running, Argo CD rolls the new image out within about 5 minutes.
+
+The worker's signatures are fixed at build time. Rebuild and re-pin the worker image to update them.
+
 ## Start a session
 
 > **Cost:** the running platform costs about $0.35 per hour. Tear it down when you stop.
@@ -245,18 +279,18 @@ If your IP changes later, update this file before the next `up.sh` run, or `kube
 
    `up.sh` checks that your local `HEAD` matches `origin/main`, because Argo CD syncs what is on GitHub, not what is on your disk. Commit and push first.
 
-   It shows the Terraform plan and asks `Apply this plan? Type yes to continue:`. From nothing, the plan is `32 to add`. The timer starts after you type `yes`.
+   It shows the Terraform plan and asks `Apply this plan? Type yes to continue:`. From nothing, the plan is `34 to add`. The timer starts after you type `yes`.
 
-**Check it worked.** The last lines look like this. From nothing, expect about 14 minutes.
+**Check it worked.** The last lines look like this. From nothing, expect about 15 minutes.
 
 ```text
-19:52:47  Cluster ready after 772s
-19:52:48  Installing Argo CD chart 10.20.9
-19:53:25  Argo CD workloads rolled out
-19:53:26  Waiting for Applications: root argocd metrics-server
-19:54:03  All Applications Synced and Healthy after 848s
-19:54:04  Results written to tmp/results/bootstrap-20261212T195403Z.json
-19:54:06  Uploaded to s3://eks-platform-evidence-<account-id>-us-east-1/bootstrap/
+03:09:03  Cluster ready after 806s
+03:09:04  Installing Argo CD chart 10.20.9
+03:09:42  Argo CD workloads rolled out
+03:09:43  Waiting for Applications: root argocd media metrics-server
+03:10:35  All Applications Synced and Healthy after 898s
+03:10:35  Results written to tmp/results/bootstrap-20261214T031035Z.json
+03:10:38  Uploaded to s3://eks-platform-evidence-<account-id>-us-east-1/bootstrap/
 ```
 
 `up.sh` also switches your kubectl context to `eks-platform`. To look around:
@@ -269,7 +303,53 @@ kubectl get nodes
 kubectl -n argocd get applications
 ```
 
-Both nodes are `Ready`, and `root`, `argocd` and `metrics-server` are `Synced` and `Healthy`.
+```bash
+kubectl -n media get pods
+```
+
+Both nodes are `Ready`, and `root`, `argocd`, `media` and `metrics-server` are `Synced` and `Healthy`. The `api` pod shows `1/1` and the `worker` pod `2/2`: the worker and its ClamAV sidecar.
+
+## Try the API
+
+The API has no public endpoint yet, so reach it through a port-forward. Every request acts as the owner set in `TEST_OWNER_ID`.
+
+1. In a second terminal, forward a local port to the API Service and leave it running:
+
+   ```bash
+   kubectl -n media port-forward svc/api 8080:80
+   ```
+
+2. Ask for an upload form for an image. Use `video` for an MP4 or WebM file.
+
+   ```bash
+   curl -s -X POST -H 'content-type: application/json' -d '{"media_type":"image"}' http://127.0.0.1:8080/assets > form.json
+   ```
+
+   `form.json` holds the `asset_id`, the status `PENDING`, the size limit and an `upload` object with a URL and form fields. The form expires after 5 minutes.
+
+3. Upload a file with the form. Replace `photo.jpg` with a JPEG, PNG or WebP file under 10 MiB.
+
+   ```bash
+   args=(); while IFS=$'\t' read -r k v; do args+=(--form-string "$k=$v"); done < <(jq -r '.upload.fields | to_entries[] | [.key, .value] | @tsv' form.json); curl -s -o /dev/null -w '%{http_code}\n' "${args[@]}" -F file=@photo.jpg "$(jq -r .upload.url form.json)"
+   ```
+
+   S3 answers `204`.
+
+4. Check the status. It takes a few seconds.
+
+   ```bash
+   curl -s http://127.0.0.1:8080/assets/$(jq -r .asset_id form.json)
+   ```
+
+   The status is `READY` with `"outputs": ["metadata", "thumbnail"]`, or `REJECTED` with a `reason` such as `type` or `size`. A video gets a `poster` instead of a `thumbnail`.
+
+5. Get a download link for the thumbnail. The link works for 5 minutes.
+
+   ```bash
+   curl -s http://127.0.0.1:8080/assets/$(jq -r .asset_id form.json)/outputs/thumbnail
+   ```
+
+`GET /assets` lists your assets, newest first. Records, outputs and uploads stay in the retained resources after you tear the cluster down. The worker tags every upload it finishes, and S3 deletes it a day later.
 
 ## End a session
 
@@ -279,12 +359,12 @@ Both nodes are `Ready`, and `root`, `argocd` and `metrics-server` are `Synced` a
 ./scripts/down.sh
 ```
 
-`down.sh` stops Argo CD, removes load balancers, volumes and Karpenter nodes in order, then runs `terraform destroy`. Terraform lists `32 to destroy` and asks you to type `yes`. The whole run takes about 10 minutes.
+`down.sh` stops Argo CD, removes load balancers, volumes and Karpenter nodes in order, then runs `terraform destroy`. Terraform lists `34 to destroy` and asks you to type `yes`. The whole run takes about 10 minutes.
 
 **Check it worked.** It ends with the orphan check:
 
 ```text
-Destroy complete! Resources: 32 destroyed.
+Destroy complete! Resources: 34 destroyed.
 Orphan check for cluster eks-platform in us-east-1
 clear  EKS cluster
 clear  EC2 instances
@@ -318,3 +398,15 @@ Argo CD would sync something other than what `up.sh` records. Push your commits,
 
 **The EKS console shows the cluster but says your principal has no access to Kubernetes objects.**
 You are signed in as a principal without an access entry, usually root. Sign in as `bootstrap` and switch role to `terraform-admin` (see step 5 of the one-time setup).
+
+**A build script stops with a credential process error while it reads Terraform outputs.**
+The same expired MFA session. Run `aws sts get-caller-identity --profile saa-lab`, enter the code, and run the script again.
+
+**The `worker` pod shows `1/2` right after it starts.**
+ClamAV is loading its signatures, which takes about 10 seconds. The worker container starts once ClamAV answers. If it stays at `1/2` for more than 3 minutes, read the sidecar's log with `kubectl -n media logs deploy/worker -c clamd`.
+
+**`POST /assets` returns `429` with a `Retry-After` header.**
+You have 25 upload forms that have not expired. Wait the number of seconds in `Retry-After`, or use the forms you have.
+
+**The upload returns `403` with `Policy Condition failed`.**
+The form was changed or used for a different key. Ask for a new form and send its fields exactly as returned. A file over the size limit returns `400` with `EntityTooLarge` instead.

@@ -23,22 +23,22 @@ flowchart LR
   workers -->|"READY / REJECTED / FAILED"| ddb
 ```
 
-1. The client signs in with Amazon Cognito and calls the API through an ALB with a JWT. **Next**
-2. The API creates a `PENDING` asset record in DynamoDB and returns a presigned S3 POST for a unique key under `incoming/`. **Next**
-3. S3 sends the object-created event to EventBridge, which routes it to the SQS work queue. **Next**
-4. KEDA scales workers on queue depth, and Karpenter launches Spot nodes for pending worker pods. **Next**
-5. A worker claims the asset, scans it, writes derivatives under `processed/` and records a terminal state in DynamoDB. **Next**
-6. The client reads status and downloads derivatives through the API. **Next**
+1. The client signs in with Amazon Cognito and calls the API through an ALB with a JWT. **Next.** Today the API is reached with `kubectl port-forward`, and every request acts as one fixed test owner set in the workload's config.
+2. The API creates a `PENDING` asset record in DynamoDB and returns a presigned S3 POST for a unique key under `incoming/`. **Built**
+3. S3 sends the object-created event to EventBridge, which routes it to the SQS work queue. **Built**
+4. KEDA scales workers on queue depth, and Karpenter launches Spot nodes for pending worker pods. **Next.** Today one worker pod runs on the system nodes.
+5. A worker claims the asset, scans it, writes derivatives under `processed/` and records a terminal state in DynamoDB. **Built**
+6. The client reads status and downloads derivatives through the API. **Built**
 
 ### Asset states
 
-| State | Meaning |
-|---|---|
-| `PENDING` | The API issued an upload form and no worker has claimed the asset yet. The record carries a TTL that the first claim removes. |
-| `PROCESSING` | A worker holds a lease on the current attempt. If the lease lapses, another worker takes over. |
-| `READY` | Derivatives are written and their exact keys are published. Terminal. |
-| `REJECTED` | The file failed the type check, a size or pixel limit, or the malware scan. Terminal and never retried. |
-| `FAILED` | Retries are exhausted and a reconciliation step confirmed it. A redrive starts a fresh attempt. |
+| State | Meaning | Status |
+|---|---|---|
+| `PENDING` | The API issued an upload form and no worker has claimed the asset yet. The record carries a TTL that the first claim removes. | **Built** |
+| `PROCESSING` | A worker holds a lease on the current attempt. If the lease lapses, another worker takes over. | **Built** |
+| `READY` | Derivatives are written and their exact keys are published. Terminal. | **Built** |
+| `REJECTED` | The file failed the size check, the type check, the pixel limit, decoding, or the malware scan. Terminal and never retried. | **Built** |
+| `FAILED` | Retries are exhausted and a reconciliation step confirmed it. A redrive starts a fresh attempt. | **Next.** Today a message that fails 5 times moves to the work DLQ and the record keeps its released lease. |
 
 ## Three Terraform roots
 
@@ -47,13 +47,58 @@ Resources are split by how long they should live. Each root has its own state fi
 | Root | Lifetime | Holds | Status |
 |---|---|---|---|
 | `bootstrap/` | Permanent | The S3 bucket that stores Terraform state | **Built** (6 resources) |
-| `retained/` | Kept between sessions | KMS key, ECR repositories, Route 53 zone, evidence bucket, CUR 2.0 export with Glue and Athena, cost allocation tags | **Built** (29 resources) |
-| `retained/` additions | Kept between sessions | Asset bucket, DynamoDB table, SQS work queue and DLQ, EventBridge rule, Cognito user pool | **Next** |
-| `platform/` | Created and destroyed every session | VPC, subnets, NAT gateway, gateway endpoints, EKS cluster, system node group, EKS add-ons | **Built** (32 resources) |
+| `retained/` | Kept between sessions | KMS key, ECR repositories, Route 53 zone, evidence bucket, CUR 2.0 export with Glue and Athena, cost allocation tags, asset bucket, DynamoDB table, SQS queues, EventBridge rule and alarm, workload IAM roles | **Built** (50 resources) |
+| `retained/` additions | Kept between sessions | Cognito user pool | **Next** |
+| `platform/` | Created and destroyed every session | VPC, subnets, NAT gateway, gateway endpoints, EKS cluster, system node group, EKS add-ons, Pod Identity associations | **Built** (34 resources) |
 
-Retained resources cost almost nothing while idle, and keeping them preserves asset records, queued events, the token issuer and test users across sessions. The platform root is where the hourly cost is, so it only exists while someone is working.
+Retained resources cost almost nothing while idle, and keeping them preserves asset records, queued events, workload roles and test data across sessions. The platform root is where the hourly cost is, so it only exists while someone is working.
 
-State uses the S3 backend with native locking (`use_lockfile = true`), versioning and SSE-S3. Bucket names and the account ID never appear in Git: each root reads them from a gitignored `backend.hcl`.
+State uses the S3 backend with native locking (`use_lockfile = true`), versioning and SSE-S3. The Terraform code holds no bucket names or account ID: each root reads them from a gitignored `backend.hcl` or from the caller's identity. The workload config in `gitops/workloads/media/kustomization.yaml` does hold the account ID, the asset bucket name, the queue URL and the ECR registry, because Argo CD reads it from Git. None of them grant access on their own.
+
+## Data path
+
+**Built**
+
+| Resource | Configuration | Why |
+|---|---|---|
+| Asset bucket | Versioned, SSE-KMS with the platform key and S3 Bucket Keys, public access blocked, TLS only, `prevent_destroy` | Versioning lets the worker bind one exact upload. Bucket Keys cut KMS requests. |
+| Prefixes | `incoming/<owner>/<asset_id>` for uploads, `processed/<asset_id>/<attempt_id>/` for outputs | Only `incoming/` triggers work, so outputs never feed back into the queue. Each attempt writes under its own prefix, so a lost attempt cannot overwrite a published one. |
+| Lifecycle | Uploads tagged `cleanup=true` expire after 1 day, untagged uploads after 30 days, expired delete markers are removed, incomplete multipart uploads are aborted after 1 day | The worker tags every upload it finishes, so sources disappear soon after processing. The 30-day rule catches uploads that never got a record. |
+| EventBridge | Bucket notifications go to the default bus; one rule matches `Object Created` under `incoming/` and targets the work queue | Filtering by prefix in the rule keeps `processed/` writes out of the queue. |
+| Event delivery DLQ | On the rule's target, with a CloudWatch alarm on `FailedInvocations` | An event that cannot reach the queue is kept, and the alarm says so. |
+| Work queue | 300 s visibility, 20 s long polling, 4-day retention, SSE-SQS, redrive to the work DLQ after 5 receives | Visibility covers the 60 s tool timeout plus the scan. Retention stays below the DLQ's 14 days, because a moved message keeps its original enqueue time. |
+| DynamoDB table | On-demand, partition key `owner_id`, sort key `asset_id`, TTL on `expires_at`, deletion protection, `prevent_destroy` | One query lists an owner's assets. TTL removes records for forms that were never used. |
+
+### Upload forms
+
+The API signs a presigned POST for one key, with a size range from 1 byte to the media type's limit: 10 MiB for images, 50 MiB for videos. A form expires after 5 minutes. An owner can hold at most 25 forms that have not expired. Each form takes a slot item (`slot#00` to `slot#24`) in the owner's partition, and the slot and the `PENDING` record are written in one DynamoDB transaction, so the limit holds under concurrent requests.
+
+Asset IDs follow the UUIDv7 layout, so they sort by creation time and the newest assets list first. A `PENDING` record expires 14 days after its form does, which outlives any message waiting in a DLQ.
+
+### Worker
+
+The worker receives one message at a time and sorts it before doing any work:
+
+| Record state | Action |
+|---|---|
+| No record, or the key is not an asset key | Tag the upload for cleanup and delete the message |
+| Bound to a different upload version | Tag this version for cleanup and delete the message. A reused form gets processed once. |
+| `READY` or `REJECTED` | Tag the version for cleanup and delete the message |
+| `PROCESSING` with a live lease | Delete a duplicate message, or extend the hidden time of the one that started the attempt |
+| Anything else | Claim it |
+
+A claim is one conditional DynamoDB update. It binds the upload version, sets `PROCESSING`, records an attempt ID and the message ID, sets a 90 s lease and removes the TTL. A heartbeat renews the lease every 30 s and keeps the message hidden until 30 s after the lease ends, so a crashed worker's message comes back only after its lease has lapsed.
+
+A job checks the size with `HeadObject` before downloading, detects the type from the file's first bytes, scans the file with clamd, then makes the outputs: a 512 px JPEG thumbnail with libvips for images, a 512 px poster frame with ffmpeg for videos, and a `metadata.json` for both. The worker then tags the upload for cleanup, writes the terminal state only if it still holds the lease, and deletes the message last. A transient failure releases the lease and hides the message for `min(30 * 2^(n-1), 300)` seconds, where `n` is the receive count.
+
+### Pods
+
+| Pod | Containers | Requests | Limits |
+|---|---|---|---|
+| `api` | API on port 8080, Service on port 80 | 50m CPU, 128 MiB | 256 MiB |
+| `worker` | clamd as a native sidecar, then the worker | clamd 250m and 1,600 MiB; worker 250m and 512 MiB | clamd 1,600 MiB; worker 1 GiB |
+
+The `media` namespace enforces Pod Security `restricted`. Every container runs as uid 1000 with a read-only root filesystem, no privilege escalation and no capabilities. The worker pod shares the clamd socket and a scan folder between its containers through size-limited `emptyDir` volumes. The worker only starts once clamd answers a ping, and clamd stops after the worker, so a job can finish its scan during shutdown. The worker Deployment uses `Recreate`, so a rollout never runs two clamd copies at once.
 
 ## Network
 
@@ -65,8 +110,8 @@ State uses the S3 backend with native locking (`use_lockfile = true`), versionin
 | Zones | `use1-az1` and `use1-az2` (zone IDs, not names) | Zone names map to different physical zones in each account. `use1-az3` offers none of the m7i, m6i or t3 large types. |
 | Public subnets | `10.40.0.0/24`, `10.40.1.0/24` | NAT gateway now, internet-facing load balancers later |
 | Private subnets | `10.40.32.0/19`, `10.40.64.0/19` | Nodes and pods. The VPC CNI gives every pod a VPC IP, so these are large. |
-| Internet egress | One NAT gateway in `use1-az1` | Argo CD pulls from GitHub and Helm repositories, add-on images come from public registries, and the API will fetch Cognito signing keys. One gateway is enough for a lab; traffic from the other zone crosses zones to reach it. |
-| Gateway endpoints | S3 and DynamoDB on the private route table | Free. They keep S3 traffic (including ECR image layers) and DynamoDB traffic off the NAT gateway. |
+| Internet egress | One NAT gateway in `use1-az1` | Argo CD pulls from GitHub and Helm repositories, add-on images come from public registries, and pods reach SQS through it. One gateway is enough for a lab; traffic from the other zone crosses zones to reach it. |
+| Gateway endpoints | S3 and DynamoDB on the private route table | Free. They keep S3 traffic (including ECR image layers and the worker's downloads and outputs) and DynamoDB traffic off the NAT gateway. |
 
 ### Interface endpoint alternative
 
@@ -93,10 +138,10 @@ Karpenter has two limits in a private cluster:
 | API endpoint | Private access on, public access limited to one admin CIDR | `kubectl` works from the admin's machine and nowhere else on the internet |
 | Control plane logs | `audit` and `authenticator`, 7-day retention | The log group is created before the cluster so EKS never creates one that keeps logs forever |
 | Add-ons | `vpc-cni`, `kube-proxy`, `eks-pod-identity-agent` before nodes; `coredns` after | Versions pinned in Terraform. Nodes only become Ready once the CNI and kube-proxy exist. |
-| System node group | 2 x `m6i.large`, On-Demand, AL2023, fixed size | Runs controllers, Argo CD and the API. Workers join it until Spot nodes exist. |
+| System node group | 2 x `m6i.large`, On-Demand, AL2023, fixed size | Runs controllers, Argo CD, the API and, for now, the worker |
 | Node hardening | IMDSv2 required, hop limit 1, encrypted 20 GiB gp3 root volume | Pods cannot read the node's instance credentials |
 
-**Next:** a Karpenter Spot NodePool (tainted, several instance types, consolidation, interruption queue), KEDA, the AWS Load Balancer Controller, ExternalDNS with `policy: sync`, and EKS Pod Identity roles per workload.
+**Next:** a Karpenter Spot NodePool (tainted, several instance types, consolidation, interruption queue), KEDA, the AWS Load Balancer Controller and ExternalDNS with `policy: sync`.
 
 ## Identity
 
@@ -105,8 +150,16 @@ Karpenter has two limits in a private cluster:
 - An IAM user, `bootstrap`, with MFA and access keys. It can only assume roles.
 - An IAM role, `terraform-admin`, that trusts `bootstrap` only when MFA is present. Terraform, the scripts and the console all work through this role.
 - The cluster grants Kubernetes access to `terraform-admin` through an access entry. No other human principal has one.
+- Two workload roles, `eks-platform-api` and `eks-platform-worker`, live in `retained/`. Each trusts the EKS Pod Identity service only for its own service account in the `media` namespace of this cluster. The associations live in `platform/` and are recreated with the cluster.
 
-**Next:** separate Pod Identity roles for the API, the worker, the KEDA operator and the Kyverno admission controller, and a GitHub Actions OIDC role restricted to this repository's main branch.
+| Role | S3 | DynamoDB | SQS | KMS |
+|---|---|---|---|---|
+| API | Sign `PutObject` under `incoming/`, `GetObject` under `processed/` | `PutItem`, `GetItem`, `Query` | None | `Decrypt` and `GenerateDataKey` through S3, for the asset bucket only |
+| Worker | `GetObjectVersion` and `PutObjectVersionTagging` under `incoming/`, `PutObject` under `processed/` | `GetItem`, `UpdateItem` | Receive, delete and change visibility on the work queue | Same as the API |
+
+With Bucket Keys, the KMS encryption context is the bucket ARN, so KMS cannot tell one prefix from another. The S3 statements carry the prefix split.
+
+**Next:** Pod Identity roles for the KEDA operator and the Kyverno admission controller, and a GitHub Actions OIDC role restricted to this repository's main branch.
 
 ## GitOps
 
@@ -116,6 +169,8 @@ Karpenter has two limits in a private cluster:
 - The root Application points at `gitops/apps/`. Every file there is an Application that Argo CD manages (the app of apps pattern).
 - `gitops/apps/argocd.yaml` describes Argo CD itself, with the same chart version and values file, so Argo CD manages its own upgrades from Git.
 - `gitops/apps/metrics-server.yaml` installs metrics-server (chart 3.14.0).
+- `gitops/apps/media.yaml` deploys the Kustomize base in `gitops/workloads/media/`, with automated sync, pruning and self-heal.
+- Both images are pinned by digest in that base. A release is a commit that changes a digest.
 - No Helm release is kept in the cluster. Argo CD renders the chart itself and owns the objects.
 
 **Next:** each controller (Load Balancer Controller, ExternalDNS, KEDA, Karpenter, Kyverno, ADOT) becomes one more file in `gitops/apps/`. Application images are promoted by a Git change after they are signed.
@@ -142,11 +197,11 @@ Controller-created load balancers, Karpenter nodes, launch templates and EBS vol
 | 2 x 20 GiB gp3 root volumes | $0.004 |
 | **Total** | **about $0.35** |
 
-NAT data processing ($0.045 per GB) and CloudWatch Logs ingestion ($0.50 per GB) come on top and depend on usage.
+The media pods run on the system nodes, so they add no hourly cost. NAT data processing ($0.045 per GB) and CloudWatch Logs ingestion ($0.50 per GB) come on top and depend on usage.
 
-While idle, the retained root costs about $1.50 per month: $1 for the KMS key and $0.50 for the Route 53 zone, plus a few cents of S3 storage. A $50 monthly AWS Budgets alert watches the account.
+While idle, the retained root costs about $1.70 per month: $1 for the KMS key, $0.50 for the Route 53 zone, $0.10 for the CloudWatch alarm, and under $0.10 for ECR image storage at $0.10 per GB-month, plus a few cents of S3 and DynamoDB storage. SQS, EventBridge and on-demand DynamoDB requests are charged per request, so they cost nothing while idle. A $50 monthly AWS Budgets alert watches the account.
 
-Cost reporting uses a CUR 2.0 export with hourly granularity, resource IDs and EKS split cost allocation data, queried with Athena. Split cost allocation only covers pods that set CPU and memory requests, so every chart in `gitops/` sets them.
+Cost reporting uses a CUR 2.0 export with hourly granularity, resource IDs and EKS split cost allocation data, queried with Athena. Split cost allocation only covers pods that set CPU and memory requests, so every chart and manifest in `gitops/` sets them.
 
 ## Decisions
 
@@ -159,3 +214,10 @@ Cost reporting uses a CUR 2.0 export with hourly granularity, resource IDs and E
 | Argo CD install | Rendered chart plus server-side apply | Helm release, or Terraform's Helm provider | Helm 4.2.1 stalled during the chart's pre-install hook. Terraform's Kubernetes providers are fragile when the cluster is created in the same apply. |
 | Egress | One NAT gateway | Interface endpoints | Cheaper here, and internet egress is needed anyway |
 | Zones | Pinned by zone ID | Zone names | Names differ per account; one zone lacks the node instance types |
+| Upload routing | S3 to EventBridge to SQS | S3 event notifications straight to SQS | Rules filter by prefix and add a delivery DLQ and metrics, and more targets can subscribe later without touching the bucket |
+| Upload method | Presigned POST | Presigned PUT | A POST policy enforces the exact key and a size range at S3, so an oversized upload is refused before it is stored |
+| Workload credentials | EKS Pod Identity, roles in `retained/` | IRSA | No OIDC provider per cluster, and the role trust does not change when the cluster is rebuilt |
+| Form limit | 25 slot items per owner, written in a transaction with the record | Counting `PENDING` records | A count can race; a conditional write on a fixed slot cannot |
+| Type check | First bytes of the file, then the decoder that loaded it | The uploaded content type | The client controls the content type |
+| Image decoders | Every libvips loader blocked except JPEG, PNG and WebP | `VIPS_BLOCK_UNTRUSTED` alone | That switch left GIF, TIFF, HEIF and PPM enabled |
+| Malware scanner | clamd as a native sidecar with signatures baked into the image | A shared clamd service, or downloading signatures at start | The scanner is ready about 10 s after start with no network call, and the image digest records exactly which signatures scanned a file |

@@ -11,7 +11,7 @@ metadata:
     app.kubernetes.io/name: worker
 spec:
   replicas: 1
-  # One clamd pod is 1.8 GiB of requests; never run two during a rollout.
+  # One pod requests about 2.1 GiB for clamd and the worker; never run two during a rollout.
   strategy:
     type: Recreate
   selector:
@@ -49,7 +49,7 @@ spec:
             periodSeconds: 30
             timeoutSeconds: 10
           resources:
-            # Measured peak of 1,245 MiB after scanning a 47 MiB video, plus 25 percent.
+            # Measured peak of 1,245 MiB, set by scanning a 40-megapixel PNG, plus 25 percent.
             requests:
               cpu: 250m
               memory: 1600Mi
