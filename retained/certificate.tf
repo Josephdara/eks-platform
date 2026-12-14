@@ -1,8 +1,4 @@
-# Kept across sessions so a rebuild does not wait for validation. ACM renews
-# automatically only while the certificate is in use by an AWS service, and the
-# ALB exists only during sessions, so an expired certificate is replaced with
-#   terraform -chdir=retained apply -replace=aws_acm_certificate.api
-# The validation record stays in the zone, so the new certificate validates quickly.
+# Kept across sessions so a rebuild does not wait for validation.
 resource "aws_acm_certificate" "api" {
   domain_name       = "api.${local.domain_name}"
   validation_method = "DNS"
