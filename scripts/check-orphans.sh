@@ -48,6 +48,15 @@ enis() { ec2 describe-network-interfaces --filters "Name=tag:cluster.k8s.amazona
 security_groups() {
   ec2 describe-security-groups --filters "Name=tag-key,Values=kubernetes.io/cluster/${CLUSTER}" --query 'SecurityGroups[].GroupId'
   ec2 describe-security-groups --filters "Name=tag:aws:eks:cluster-name,Values=${CLUSTER}" --query 'SecurityGroups[].GroupId'
+  ec2 describe-security-groups --filters "Name=tag:elbv2.k8s.aws/cluster,Values=${CLUSTER}" --query 'SecurityGroups[].GroupId'
+}
+
+target_groups() {
+  local arns
+  arns=$(aws elbv2 describe-target-groups --region "$REGION" --query 'TargetGroups[].TargetGroupArn' --output text)
+  [ -n "$arns" ] || return 0
+  echo "$arns" | tr '\t' '\n' | xargs -n 20 aws elbv2 describe-tags --region "$REGION" --output text \
+    --query "TagDescriptions[?Tags[?Key=='elbv2.k8s.aws/cluster' && Value=='${CLUSTER}']].ResourceArn" --resource-arns
 }
 
 volumes() {
@@ -83,19 +92,20 @@ log_group() {
     --query 'logGroups[].logGroupName' --output text
 }
 
-# The zone itself is retained; only records other than its own NS and SOA count.
+# The zone and its certificate validation CNAME are retained. ExternalDNS can
+# only write A, AAAA and TXT records, so those are what a teardown can leave.
 dns_records() {
-  local zone_id zone_name
+  local zone_id
   zone_id=$(terraform -chdir=retained output -raw zone_id 2>/dev/null) || return 0
-  zone_name=$(aws route53 get-hosted-zone --id "$zone_id" --query 'HostedZone.Name' --output text)
   aws route53 list-resource-record-sets --hosted-zone-id "$zone_id" --output text \
-    --query "ResourceRecordSets[?!(Name=='${zone_name}' && (Type=='NS' || Type=='SOA'))].[join(' ', [Type, Name])]"
+    --query "ResourceRecordSets[?Type=='A' || Type=='AAAA' || Type=='TXT'].[join(' ', [Type, Name])]"
 }
 
 echo "Orphan check for cluster ${CLUSTER} in ${REGION}"
 check "EKS cluster" eks_cluster
 check "EC2 instances" instances
 check "Load balancers" load_balancers
+check "Target groups" target_groups
 check "Network interfaces" enis
 check "Security groups" security_groups
 check "EBS volumes" volumes
@@ -105,7 +115,7 @@ check "NAT gateways" nat_gateways
 check "Elastic IPs" elastic_ips
 check "VPCs" vpcs
 check "Log groups" log_group
-check "Route 53 records" dns_records
+check "ExternalDNS records" dns_records
 
 if [ "$FOUND" -eq 0 ]; then
   echo "No orphaned resources found."
