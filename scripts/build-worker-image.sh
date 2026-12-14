@@ -142,6 +142,40 @@ docker exec "$SMOKE_CONTAINER" rm /tmp/at-limit.bin
 docker exec "$SMOKE_CONTAINER" sh -c "head -c $((SIZE_LIMIT_BYTES + 1)) /dev/urandom > /tmp/over-limit.bin"
 check "file 1 byte over 50 MiB" 1 "Heuristics.Limits.Exceeded" /tmp/over-limit.bin
 
+docker exec "$SMOKE_CONTAINER" sh -c '
+  cd /tmp &&
+  ffmpeg -v error -f lavfi -i testsrc=size=640x480 -frames:v 1 smoke.jpg &&
+  ffmpeg -v error -f lavfi -i testsrc=size=640x480 -frames:v 1 smoke.gif &&
+  ffmpeg -v error -f lavfi -i testsrc=size=1280x720:rate=25 -t 2 -c:v libx264 -pix_fmt yuv420p smoke.mp4'
+set +e
+WORKER_CHECK=$(docker exec -i "$SMOKE_CONTAINER" /opt/venv/bin/python - 2>&1 <<'PY'
+import pyvips
+from media_worker import media
+from media_worker.settings import Settings
+
+settings = Settings("us-east-1", "smoke", "smoke", "smoke", "/run/clamav/clamd.sock", "/tmp")
+try:
+    pyvips.Image.new_from_file("/tmp/smoke.gif")
+    print("gif=loaded")
+except pyvips.Error:
+    print("gif=refused")
+for name, outputs in (
+    ("thumbnail", media.image_outputs("/tmp/smoke.jpg", media.detect("/tmp/smoke.jpg"), "/tmp", settings)),
+    ("poster", media.video_outputs("/tmp/smoke.mp4", media.detect("/tmp/smoke.mp4"), "/tmp", settings)),
+):
+    image = pyvips.Image.new_from_file(outputs[name][0])
+    print(f"{name}={image.width}x{image.height}")
+PY
+)
+set -e
+for expected in gif=refused thumbnail=512x384 poster=512x288; do
+  if grep -qx "$expected" <<<"$WORKER_CHECK"; then
+    log "PASS  worker check $expected"
+  else
+    log "FAIL  worker check $expected: $(paste -sd ' ' - <<<"$WORKER_CHECK")"; FAILURES=$((FAILURES + 1))
+  fi
+done
+
 if [ -n "$(docker logs "$SMOKE_CONTAINER" 2>&1)" ]; then
   log "PASS  clamd logs to the container output"
 else
