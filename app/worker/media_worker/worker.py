@@ -243,10 +243,12 @@ class Worker:
             for chunk in body.iter_chunks(1024 * 1024):
                 out.write(chunk)
 
+        # Scan first: ClamAV only matches the EICAR test file at offset 0, which
+        # the type check would otherwise refuse before it is scanned.
+        self.clamd.scan(source)
         kind = detect(source)
         if kind is None or MEDIA_TYPE[kind] != record["media_type"]:
             raise Rejected("type", f"detected {kind}, expected {record['media_type']}")
-        self.clamd.scan(source)
         if self.settings.test_extra_job_seconds:
             log.warning("TEST asset=%s attempt=%s holding the job for %d s",
                         record["asset_id"], attempt_id, self.settings.test_extra_job_seconds)
