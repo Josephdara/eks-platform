@@ -2,7 +2,7 @@
 # service accounts in this cluster.
 locals {
   workload_namespace = "media"
-  workloads          = toset(["api", "worker"])
+  workloads          = toset(["api", "worker", "reconciler"])
 }
 
 data "aws_iam_role" "workload" {

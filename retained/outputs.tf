@@ -72,3 +72,8 @@ output "worker_role_arn" {
   description = "IAM role the worker pods assume through EKS Pod Identity"
   value       = aws_iam_role.workload["worker"].arn
 }
+
+output "reconciler_role_arn" {
+  description = "IAM role the DLQ reconciler Job assumes through EKS Pod Identity"
+  value       = aws_iam_role.workload["reconciler"].arn
+}

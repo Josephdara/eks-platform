@@ -6,6 +6,7 @@ resources:
   - namespace.yaml
   - api.yaml
   - worker.yaml
+  - reconcile.yaml
 
 # Values from the retained Terraform outputs. Replace the account ID with your own.
 configMapGenerator:
@@ -26,6 +27,9 @@ configMapGenerator:
       - TEST_PAUSE_FIRST_ATTEMPT_SECONDS=0
       - TEST_EXTRA_JOB_SECONDS=0
       - TEST_SCANNER_UNAVAILABLE=false
+  - name: reconciler
+    literals:
+      - WORK_DLQ_URL=https://sqs.us-east-1.amazonaws.com/048543278169/eks-platform-work-dlq
 
 # Releases are promoted by changing these digests.
 images:

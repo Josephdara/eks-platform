@@ -4,7 +4,7 @@ locals {
   # The platform root creates the cluster under this name, so the ARN is stable across rebuilds.
   cluster_arn = "arn:${local.partition}:eks:${local.region}:${local.account_id}:cluster/${local.name_prefix}"
 
-  workloads = toset(["api", "worker"])
+  workloads = toset(["api", "worker", "reconciler"])
 }
 
 data "aws_iam_policy_document" "workload_trust" {
@@ -126,6 +126,31 @@ data "aws_iam_policy_document" "worker" {
   }
 }
 
+# Prepares the work DLQ for redrive. It cannot delete, send or redrive messages,
+# and needs no KMS: the queues use SSE-SQS and HeadObject reads no object data.
+data "aws_iam_policy_document" "reconciler" {
+  statement {
+    sid       = "ReadDeadLetters"
+    effect    = "Allow"
+    actions   = ["sqs:ReceiveMessage", "sqs:ChangeMessageVisibility", "sqs:GetQueueAttributes"]
+    resources = [aws_sqs_queue.work_dlq.arn]
+  }
+
+  statement {
+    sid       = "AssetRecords"
+    effect    = "Allow"
+    actions   = ["dynamodb:GetItem", "dynamodb:UpdateItem"]
+    resources = [aws_dynamodb_table.assets.arn]
+  }
+
+  statement {
+    sid       = "ConfirmUploadVersions"
+    effect    = "Allow"
+    actions   = ["s3:GetObjectVersion"]
+    resources = ["${aws_s3_bucket.assets.arn}/incoming/*"]
+  }
+}
+
 resource "aws_iam_role_policy" "api" {
   name   = "access"
   role   = aws_iam_role.workload["api"].id
@@ -136,4 +161,10 @@ resource "aws_iam_role_policy" "worker" {
   name   = "access"
   role   = aws_iam_role.workload["worker"].id
   policy = data.aws_iam_policy_document.worker.json
+}
+
+resource "aws_iam_role_policy" "reconciler" {
+  name   = "access"
+  role   = aws_iam_role.workload["reconciler"].id
+  policy = data.aws_iam_policy_document.reconciler.json
 }

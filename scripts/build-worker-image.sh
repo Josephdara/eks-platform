@@ -167,6 +167,7 @@ for name, outputs in (
     print(f"{name}={image.width}x{image.height}")
 
 import media_worker.__main__  # imports every worker module
+import media_worker.reconcile
 print("modules=imported")
 PY
 )

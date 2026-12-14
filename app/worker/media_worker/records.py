@@ -146,3 +146,50 @@ class Records:
             if _conditional_failure(error):
                 raise LostLease() from None
             raise
+
+    def fail_processing(self, owner_id: str, asset_id: str, version: str, message_id: str) -> bool:
+        """Sets FAILED after the recorded work message exhausted its receives and its lease lapsed."""
+        now = int(time.time())
+        return self._conditional_update(
+            owner_id, asset_id,
+            "SET #status = :failed, reason = :reason, updated_at = :updated REMOVE lease_expires_at",
+            "#status = :processing AND source_version = :version AND work_message_id = :message"
+            " AND lease_expires_at < :now",
+            {
+                ":failed": "FAILED", ":reason": "retries-exhausted", ":updated": _timestamp(now),
+                ":processing": "PROCESSING", ":version": version, ":message": message_id, ":now": now,
+            },
+        )
+
+    def fail_pending(self, owner_id: str, asset_id: str, source_key: str, version: str) -> bool:
+        """Sets FAILED for an asset whose every receive failed before the first claim: binds
+        the version and removes the pending TTL, only while no worker has claimed it."""
+        now = int(time.time())
+        return self._conditional_update(
+            owner_id, asset_id,
+            "SET #status = :failed, source_version = :version, reason = :reason, updated_at = :updated"
+            " REMOVE expires_at",
+            "#status = :pending AND source_key = :key"
+            " AND attribute_not_exists(source_version) AND attribute_not_exists(attempt_id)",
+            {
+                ":failed": "FAILED", ":reason": "retries-exhausted", ":updated": _timestamp(now),
+                ":pending": "PENDING", ":key": source_key, ":version": version,
+            },
+        )
+
+    def _conditional_update(self, owner_id: str, asset_id: str, expression: str, condition: str,
+                            values: dict) -> bool:
+        try:
+            self._ddb.update_item(
+                TableName=self._table,
+                Key=self._key(owner_id, asset_id),
+                UpdateExpression=expression,
+                ConditionExpression=condition,
+                ExpressionAttributeNames={"#status": "status"},
+                ExpressionAttributeValues=_values(values),
+            )
+        except ClientError as error:
+            if _conditional_failure(error):
+                return False
+            raise
+        return True
