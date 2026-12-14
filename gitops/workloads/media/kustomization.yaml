@@ -5,6 +5,7 @@ namespace: media
 resources:
   - namespace.yaml
   - api.yaml
+  - ingress.yaml
   - worker.yaml
   - reconcile.yaml
 

@@ -1,0 +1,46 @@
+# Publishes Ingress hostnames to the kept zone. Its IAM role can only change
+# A, AAAA and TXT records under eks.josephdara.com.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: external-dns
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://kubernetes-sigs.github.io/external-dns/
+    chart: external-dns
+    targetRevision: 1.24.0
+    helm:
+      releaseName: external-dns
+      valuesObject:
+        provider:
+          name: aws
+        env:
+          - name: AWS_DEFAULT_REGION
+            value: us-east-1
+        serviceAccount:
+          name: external-dns
+        sources:
+          - ingress
+        # sync deletes records when their Ingress goes, which the teardown relies on.
+        policy: sync
+        registry: txt
+        txtOwnerId: eks-platform
+        domainFilters:
+          - eks.josephdara.com
+        extraArgs:
+          - --aws-zone-type=public
+        resources:
+          requests:
+            cpu: 25m
+            memory: 64Mi
+          limits:
+            memory: 128Mi
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

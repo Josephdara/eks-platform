@@ -1,0 +1,40 @@
+# Creates ALBs for Ingresses. Its IAM role is in the retained root and reaches
+# this service account through EKS Pod Identity.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: aws-load-balancer-controller
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://aws.github.io/eks-charts
+    chart: aws-load-balancer-controller
+    targetRevision: 3.7.1
+    helm:
+      releaseName: aws-load-balancer-controller
+      valuesObject:
+        clusterName: eks-platform
+        # Pods cannot reach instance metadata (hop limit 1), so region and VPC are given here.
+        region: us-east-1
+        vpcTags:
+          Name: eks-platform
+        serviceAccount:
+          name: aws-load-balancer-controller
+        # Two replicas keep the webhooks answering while one pod restarts.
+        replicaCount: 2
+        # No LoadBalancer Services are used; this webhook would sit in front of every Service write.
+        enableServiceMutatorWebhook: false
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            memory: 256Mi
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
