@@ -16,6 +16,16 @@ configMapGenerator:
       - ASSET_BUCKET=eks-platform-assets-048543278169-us-east-1
       - WORK_QUEUE_URL=https://sqs.us-east-1.amazonaws.com/048543278169/eks-platform-work
       - TEST_OWNER_ID=test-owner
+  # Worker only, so changing these restarts the worker and not the API.
+  # The TEST_ switches drive the recovery drills and stay off otherwise.
+  - name: worker
+    literals:
+      - LEASE_SECONDS=90
+      - HEARTBEAT_SECONDS=30
+      - MAX_BACKOFF_SECONDS=300
+      - TEST_PAUSE_FIRST_ATTEMPT_SECONDS=0
+      - TEST_EXTRA_JOB_SECONDS=0
+      - TEST_SCANNER_UNAVAILABLE=false
 
 # Releases are promoted by changing these digests.
 images:

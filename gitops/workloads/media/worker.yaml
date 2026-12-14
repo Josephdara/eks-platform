@@ -24,6 +24,7 @@ spec:
     spec:
       serviceAccountName: worker
       # Longer than the slowest job: a 120 s scan, two 60 s tool timeouts and transfers.
+      # SHUTDOWN_GRACE_SECONDS on the worker container must match.
       terminationGracePeriodSeconds: 300
       securityContext:
         runAsNonRoot: true
@@ -53,8 +54,10 @@ spec:
             requests:
               cpu: 250m
               memory: 1600Mi
+              ephemeral-storage: 64Mi
             limits:
               memory: 1600Mi
+              ephemeral-storage: 256Mi
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -75,6 +78,11 @@ spec:
           envFrom:
             - configMapRef:
                 name: media
+            - configMapRef:
+                name: worker
+          env:
+            - name: SHUTDOWN_GRACE_SECONDS
+              value: "300"
           ports:
             - name: http
               containerPort: 8080
@@ -84,11 +92,14 @@ spec:
               port: http
             periodSeconds: 30
           resources:
+            # The storage limit covers every emptyDir in the pod, 1,025 Mi, plus logs.
             requests:
               cpu: 250m
               memory: 512Mi
+              ephemeral-storage: 1Gi
             limits:
               memory: 1Gi
+              ephemeral-storage: 1536Mi
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

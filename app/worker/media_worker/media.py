@@ -51,6 +51,7 @@ class Clamd:
     def __init__(self, settings: Settings):
         self._path = settings.clamd_socket
         self._timeout = settings.scan_timeout_seconds
+        self._unavailable = settings.test_scanner_unavailable
 
     def _command(self, command: str) -> str:
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as conn:
@@ -81,6 +82,8 @@ class Clamd:
             return None
 
     def scan(self, path: str) -> None:
+        if self._unavailable:
+            raise Retry("clamd unavailable: TEST_SCANNER_UNAVAILABLE is on")
         try:
             reply = self._command(f"SCAN {path}")
         except OSError as error:

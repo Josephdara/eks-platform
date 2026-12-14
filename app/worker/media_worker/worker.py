@@ -6,6 +6,7 @@ import shutil
 import threading
 import time
 import uuid
+from dataclasses import dataclass
 
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError
@@ -45,7 +46,18 @@ class Heartbeat(threading.Thread):
 
     def stop(self) -> None:
         self._stop.set()
-        self.join()
+        if self.is_alive():
+            self.join()
+
+
+@dataclass
+class Job:
+    owner_id: str
+    asset_id: str
+    attempt_id: str
+    receipt: str
+    heartbeat: Heartbeat
+    released: bool = False
 
 
 class Worker:
@@ -56,6 +68,28 @@ class Worker:
         self.records = Records(settings)
         self._s3 = boto3.client("s3", region_name=settings.region)
         self._sqs = boto3.client("sqs", region_name=settings.region)
+        self._lock = threading.Lock()
+        self._job: Job | None = None
+
+    def release_for_shutdown(self) -> None:
+        """Hands the current job back when it cannot finish before the pod is killed."""
+        with self._lock:
+            job = self._job
+            if job is None:
+                return
+            job.heartbeat.stop()
+            try:
+                self.records.release(job.owner_id, job.asset_id, job.attempt_id)
+                record = self.records.get(job.owner_id, job.asset_id)
+                if record and record["status"] == "PROCESSING" and record.get("attempt_id") == job.attempt_id:
+                    self._sqs.change_message_visibility(
+                        QueueUrl=self.settings.queue_url, ReceiptHandle=job.receipt, VisibilityTimeout=0
+                    )
+                    job.released = True
+                    log.warning("asset=%s attempt=%s released before shutdown", job.asset_id, job.attempt_id)
+            except (BotoCoreError, ClientError) as error:
+                log.warning("asset=%s shutdown release failed, the lease and visibility will lapse: %s",
+                            job.asset_id, error)
 
     def poll(self) -> None:
         response = self._sqs.receive_message(
@@ -134,18 +168,28 @@ class Worker:
         self.hide(receipt, lease)
         log.info("asset=%s version=%s attempt=%s claimed", asset_id, version, attempt_id)
         receives = int(message.get("Attributes", {}).get("ApproximateReceiveCount", "1"))
-        self._run(record, key, version, attempt_id, receipt, receives)
+        pause = self.settings.test_pause_first_attempt_seconds if status == "PENDING" else 0
+        self._run(record, key, version, attempt_id, receipt, receives, pause, message["Body"])
 
-    def _run(self, record: dict, key: str, version: str, attempt_id: str, receipt: str, receives: int) -> None:
+    def _run(self, record: dict, key: str, version: str, attempt_id: str, receipt: str, receives: int,
+             pause: int, body: str) -> None:
         owner_id, asset_id = record["owner_id"], record["asset_id"]
         heartbeat = Heartbeat(self, owner_id, asset_id, attempt_id, receipt)
+        job = Job(owner_id, asset_id, attempt_id, receipt, heartbeat)
         workdir = os.path.join(self.settings.scan_dir, attempt_id)
         os.makedirs(workdir)
         heartbeat.start()
+        with self._lock:
+            self._job = job
         try:
             try:
                 outputs = self._process(record, key, version, attempt_id, workdir)
-                if heartbeat.lost.is_set():
+                if pause:
+                    heartbeat.stop()
+                    log.warning("TEST asset=%s attempt=%s paused %d s before publishing; event body: %s",
+                                asset_id, attempt_id, pause, body)
+                    time.sleep(pause)
+                if heartbeat.lost.is_set() or job.released:
                     raise LostLease()
                 self._tag_for_cleanup(key, version)
                 self.records.finish(owner_id, asset_id, attempt_id, "READY", outputs=outputs)
@@ -163,25 +207,30 @@ class Worker:
             self.metrics.count("lost")
         except Retry as error:
             log.warning("asset=%s attempt=%s will retry: %s", asset_id, attempt_id, error)
-            self._release(owner_id, asset_id, attempt_id, receipt, receives)
+            self._release(job, receives)
             self.metrics.count("retry")
         except Exception as error:  # noqa: BLE001 - any other failure is retried
             log.exception("asset=%s attempt=%s will retry: %s", asset_id, attempt_id, error)
-            self._release(owner_id, asset_id, attempt_id, receipt, receives)
+            self._release(job, receives)
             self.metrics.count("retry")
         finally:
+            with self._lock:
+                self._job = None
             heartbeat.stop()
             shutil.rmtree(workdir, ignore_errors=True)
 
-    def _release(self, owner_id: str, asset_id: str, attempt_id: str, receipt: str, receives: int) -> None:
+    def _release(self, job: Job, receives: int) -> None:
+        with self._lock:
+            if job.released:
+                return
         backoff = min(30 * 2 ** (receives - 1), self.settings.max_backoff_seconds)
         try:
-            self.records.release(owner_id, asset_id, attempt_id)
+            self.records.release(job.owner_id, job.asset_id, job.attempt_id)
             self._sqs.change_message_visibility(
-                QueueUrl=self.settings.queue_url, ReceiptHandle=receipt, VisibilityTimeout=backoff
+                QueueUrl=self.settings.queue_url, ReceiptHandle=job.receipt, VisibilityTimeout=backoff
             )
         except (BotoCoreError, ClientError) as error:
-            log.warning("asset=%s release failed, the lease and visibility will lapse: %s", asset_id, error)
+            log.warning("asset=%s release failed, the lease and visibility will lapse: %s", job.asset_id, error)
 
     def _process(self, record: dict, key: str, version: str, attempt_id: str, workdir: str) -> dict:
         size = self._s3.head_object(Bucket=self.settings.bucket_name, Key=key, VersionId=version)["ContentLength"]
@@ -198,6 +247,10 @@ class Worker:
         if kind is None or MEDIA_TYPE[kind] != record["media_type"]:
             raise Rejected("type", f"detected {kind}, expected {record['media_type']}")
         self.clamd.scan(source)
+        if self.settings.test_extra_job_seconds:
+            log.warning("TEST asset=%s attempt=%s holding the job for %d s",
+                        record["asset_id"], attempt_id, self.settings.test_extra_job_seconds)
+            time.sleep(self.settings.test_extra_job_seconds)
 
         if MEDIA_TYPE[kind] == "image":
             files = image_outputs(source, kind, workdir, self.settings)

@@ -165,10 +165,13 @@ for name, outputs in (
 ):
     image = pyvips.Image.new_from_file(outputs[name][0])
     print(f"{name}={image.width}x{image.height}")
+
+import media_worker.__main__  # imports every worker module
+print("modules=imported")
 PY
 )
 set -e
-for expected in gif=refused thumbnail=512x384 poster=512x288; do
+for expected in gif=refused thumbnail=512x384 poster=512x288 modules=imported; do
   if grep -qx "$expected" <<<"$WORKER_CHECK"; then
     log "PASS  worker check $expected"
   else

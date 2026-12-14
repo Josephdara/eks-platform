@@ -13,12 +13,27 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     log = logging.getLogger("worker")
     settings = load()
-    metrics = server.Metrics()
+    for name, value in settings.test_switches().items():
+        log.warning("test switch %s=%s is on", name, value)
+    metrics = server.Metrics(settings.test_switches())
     clamd = Clamd(settings)
     server.start(settings.port, metrics, clamd)
+    worker = Worker(settings, metrics, clamd)
 
     stopping = threading.Event()
-    signal.signal(signal.SIGTERM, lambda *_: stopping.set())
+
+    def on_sigterm(*_) -> None:
+        if stopping.is_set():
+            return
+        stopping.set()
+        # The current job keeps running; it is handed back only if it would outlast the grace period.
+        timer = threading.Timer(
+            settings.shutdown_grace_seconds - settings.shutdown_margin_seconds, worker.release_for_shutdown
+        )
+        timer.daemon = True
+        timer.start()
+
+    signal.signal(signal.SIGTERM, on_sigterm)
 
     while not clamd.ping():
         if stopping.is_set():
@@ -28,7 +43,6 @@ def main() -> None:
         stopping.wait(5)
     log.info("clamd is ready; polling %s", settings.queue_url)
 
-    worker = Worker(settings, metrics, clamd)
     while not stopping.is_set():
         metrics.last_loop = time.monotonic()
         try:

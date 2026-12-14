@@ -6,10 +6,11 @@ LIVENESS_WINDOW_SECONDS = 600
 
 
 class Metrics:
-    def __init__(self):
+    def __init__(self, test_switches: dict[str, int] | None = None):
         self._lock = threading.Lock()
         self._jobs: dict[str, int] = {}
         self.last_loop = time.monotonic()
+        self.test_switches = test_switches or {}
 
     def count(self, result: str) -> None:
         with self._lock:
@@ -64,4 +65,11 @@ def _exposition(metrics: Metrics, clamd) -> str:
         "# TYPE media_worker_jobs_total counter",
     ]
     lines += [f'media_worker_jobs_total{{result="{result}"}} {n}' for result, n in sorted(metrics.jobs().items())]
+    if metrics.test_switches:
+        lines += [
+            "# HELP media_worker_test_switch Recovery drill switches that are on, with their values.",
+            "# TYPE media_worker_test_switch gauge",
+        ]
+        lines += [f'media_worker_test_switch{{name="{name}"}} {value}'
+                  for name, value in sorted(metrics.test_switches.items())]
     return "\n".join(lines) + "\n"
