@@ -31,7 +31,7 @@ configMapGenerator:
       - MAX_BACKOFF_SECONDS=300
       - TEST_PAUSE_FIRST_ATTEMPT_SECONDS=0
       - TEST_EXTRA_JOB_SECONDS=0
-      - TEST_SCANNER_UNAVAILABLE=true
+      - TEST_SCANNER_UNAVAILABLE=false
   - name: reconciler
     literals:
       - WORK_DLQ_URL=https://sqs.us-east-1.amazonaws.com/048543278169/eks-platform-work-dlq
