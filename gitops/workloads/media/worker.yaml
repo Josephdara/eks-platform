@@ -10,7 +10,7 @@ metadata:
   labels:
     app.kubernetes.io/name: worker
 spec:
-  replicas: 1
+  replicas: 2
   # One pod requests about 2.1 GiB for clamd and the worker; never run two during a rollout.
   strategy:
     type: Recreate
