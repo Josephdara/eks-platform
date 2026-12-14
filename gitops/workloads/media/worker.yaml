@@ -49,12 +49,12 @@ spec:
             periodSeconds: 30
             timeoutSeconds: 10
           resources:
-            # Measured peak of 1,015 MiB during startup and scans, plus 25 percent.
+            # Measured peak of 1,245 MiB after scanning a 47 MiB video, plus 25 percent.
             requests:
               cpu: 250m
-              memory: 1280Mi
+              memory: 1600Mi
             limits:
-              memory: 1280Mi
+              memory: 1600Mi
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
