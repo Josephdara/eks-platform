@@ -1,0 +1,19 @@
+# The media pipeline workloads: the API and the worker.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: media
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Josephdara/eks-platform.git
+    targetRevision: main
+    path: gitops/workloads/media
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: media
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

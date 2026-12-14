@@ -1,0 +1,27 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: media
+
+resources:
+  - namespace.yaml
+  - api.yaml
+  - worker.yaml
+
+# Values from the retained Terraform outputs. Replace the account ID with your own.
+configMapGenerator:
+  - name: media
+    literals:
+      - AWS_REGION=us-east-1
+      - ASSETS_TABLE=eks-platform-assets
+      - ASSET_BUCKET=eks-platform-assets-048543278169-us-east-1
+      - WORK_QUEUE_URL=https://sqs.us-east-1.amazonaws.com/048543278169/eks-platform-work
+      - TEST_OWNER_ID=test-owner
+
+# Releases are promoted by changing these digests.
+images:
+  - name: api
+    newName: 048543278169.dkr.ecr.us-east-1.amazonaws.com/eks-platform/api
+    digest: sha256:fa56a346655097321050eeaa41ec2d61492db52bbc923c5809ee5da1a68c4df9
+  - name: worker
+    newName: 048543278169.dkr.ecr.us-east-1.amazonaws.com/eks-platform/worker
+    digest: sha256:22f29aee12d9365e7b38e788b714be9ec2f7f7ac83c2e46b126464fc655a12de
