@@ -38,4 +38,4 @@ images:
     digest: sha256:fa56a346655097321050eeaa41ec2d61492db52bbc923c5809ee5da1a68c4df9
   - name: worker
     newName: 048543278169.dkr.ecr.us-east-1.amazonaws.com/eks-platform/worker
-    digest: sha256:9a4817362ed8cdb5885a604b66e94a050b3dbcf7e2805bf6e09f051778786c29
+    digest: sha256:a1095fb52b4eb2a29e6858ed44a1cf4d4f50b13a22c717dc8cf1bf2621877982
