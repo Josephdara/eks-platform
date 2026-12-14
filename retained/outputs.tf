@@ -73,6 +73,36 @@ output "worker_role_arn" {
   value       = aws_iam_role.workload["worker"].arn
 }
 
+output "cognito_user_pool_id" {
+  description = "User pool whose access tokens the API accepts"
+  value       = aws_cognito_user_pool.main.id
+}
+
+output "cognito_issuer" {
+  description = "Expected iss claim, and the base of the JWKS URL"
+  value       = "https://cognito-idp.${local.region}.amazonaws.com/${aws_cognito_user_pool.main.id}"
+}
+
+output "cognito_api_client_id" {
+  description = "App client whose access tokens the API accepts"
+  value       = aws_cognito_user_pool_client.api.id
+}
+
+output "cognito_other_client_id" {
+  description = "Same pool, wrong client: its tokens must be rejected"
+  value       = aws_cognito_user_pool_client.other.id
+}
+
+output "cognito_foreign_user_pool_id" {
+  description = "Wrong issuer: tokens from this pool must be rejected"
+  value       = aws_cognito_user_pool.foreign.id
+}
+
+output "cognito_foreign_client_id" {
+  description = "App client in the foreign pool"
+  value       = aws_cognito_user_pool_client.foreign.id
+}
+
 output "reconciler_role_arn" {
   description = "IAM role the DLQ reconciler Job assumes through EKS Pod Identity"
   value       = aws_iam_role.workload["reconciler"].arn
