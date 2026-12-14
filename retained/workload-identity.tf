@@ -1,10 +1,15 @@
 locals {
-  workload_namespace = "media"
-
   # The platform root creates the cluster under this name, so the ARN is stable across rebuilds.
   cluster_arn = "arn:${local.partition}:eks:${local.region}:${local.account_id}:cluster/${local.name_prefix}"
 
-  workloads = toset(["api", "worker", "reconciler"])
+  # Each role trusts exactly one service account. The platform root keeps the same map.
+  workloads = {
+    api                          = { namespace = "media", service_account = "api" }
+    worker                       = { namespace = "media", service_account = "worker" }
+    reconciler                   = { namespace = "media", service_account = "reconciler" }
+    aws-load-balancer-controller = { namespace = "kube-system", service_account = "aws-load-balancer-controller" }
+    external-dns                 = { namespace = "kube-system", service_account = "external-dns" }
+  }
 }
 
 data "aws_iam_policy_document" "workload_trust" {
@@ -28,13 +33,13 @@ data "aws_iam_policy_document" "workload_trust" {
     condition {
       test     = "StringEquals"
       variable = "aws:RequestTag/kubernetes-namespace"
-      values   = [local.workload_namespace]
+      values   = [each.value.namespace]
     }
 
     condition {
       test     = "StringEquals"
       variable = "aws:RequestTag/kubernetes-service-account"
-      values   = [each.key]
+      values   = [each.value.service_account]
     }
   }
 }
@@ -151,6 +156,49 @@ data "aws_iam_policy_document" "reconciler" {
   }
 }
 
+# Changes only A, AAAA and TXT records (TXT holds ExternalDNS ownership) for
+# names in the kept zone.
+data "aws_iam_policy_document" "external_dns" {
+  statement {
+    sid       = "ChangePlatformRecords"
+    effect    = "Allow"
+    actions   = ["route53:ChangeResourceRecordSets"]
+    resources = [aws_route53_zone.platform.arn]
+
+    condition {
+      test     = "ForAllValues:StringLike"
+      variable = "route53:ChangeResourceRecordSetsNormalizedRecordNames"
+      values   = [local.domain_name, "*.${local.domain_name}"]
+    }
+
+    condition {
+      test     = "ForAllValues:StringEquals"
+      variable = "route53:ChangeResourceRecordSetsRecordTypes"
+      values   = ["A", "AAAA", "TXT"]
+    }
+
+    condition {
+      test     = "ForAllValues:StringEquals"
+      variable = "route53:ChangeResourceRecordSetsActions"
+      values   = ["CREATE", "UPSERT", "DELETE"]
+    }
+  }
+
+  statement {
+    sid       = "ReadPlatformZone"
+    effect    = "Allow"
+    actions   = ["route53:ListResourceRecordSets", "route53:ListTagsForResources"]
+    resources = [aws_route53_zone.platform.arn]
+  }
+
+  statement {
+    sid       = "FindZones"
+    effect    = "Allow"
+    actions   = ["route53:ListHostedZones"]
+    resources = ["*"]
+  }
+}
+
 resource "aws_iam_role_policy" "api" {
   name   = "access"
   role   = aws_iam_role.workload["api"].id
@@ -167,4 +215,18 @@ resource "aws_iam_role_policy" "reconciler" {
   name   = "access"
   role   = aws_iam_role.workload["reconciler"].id
   policy = data.aws_iam_policy_document.reconciler.json
+}
+
+# AWS's published policy for this controller release, stored unchanged so an
+# upgrade is a reviewable diff of one file.
+resource "aws_iam_role_policy" "aws_load_balancer_controller" {
+  name   = "access"
+  role   = aws_iam_role.workload["aws-load-balancer-controller"].id
+  policy = file("${path.module}/policies/aws-load-balancer-controller-v3.7.1.json")
+}
+
+resource "aws_iam_role_policy" "external_dns" {
+  name   = "access"
+  role   = aws_iam_role.workload["external-dns"].id
+  policy = data.aws_iam_policy_document.external_dns.json
 }

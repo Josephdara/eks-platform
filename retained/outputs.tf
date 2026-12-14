@@ -103,6 +103,21 @@ output "cognito_foreign_client_id" {
   value       = aws_cognito_user_pool_client.foreign.id
 }
 
+output "api_certificate_arn" {
+  description = "ACM certificate for the API hostname"
+  value       = aws_acm_certificate_validation.api.certificate_arn
+}
+
+output "aws_load_balancer_controller_role_arn" {
+  description = "IAM role the AWS Load Balancer Controller assumes through EKS Pod Identity"
+  value       = aws_iam_role.workload["aws-load-balancer-controller"].arn
+}
+
+output "external_dns_role_arn" {
+  description = "IAM role ExternalDNS assumes through EKS Pod Identity"
+  value       = aws_iam_role.workload["external-dns"].arn
+}
+
 output "reconciler_role_arn" {
   description = "IAM role the DLQ reconciler Job assumes through EKS Pod Identity"
   value       = aws_iam_role.workload["reconciler"].arn
