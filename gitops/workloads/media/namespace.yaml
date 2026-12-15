@@ -5,3 +5,5 @@ metadata:
   labels:
     pod-security.kubernetes.io/enforce: restricted
     pod-security.kubernetes.io/enforce-version: latest
+    # A new API pod counts as ready only once the load balancer reports it healthy.
+    elbv2.k8s.aws/pod-readiness-gate-inject: enabled
