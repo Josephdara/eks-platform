@@ -10,10 +10,13 @@ metadata:
   labels:
     app.kubernetes.io/name: worker
 spec:
-  replicas: 1
-  # One pod requests about 2.1 GiB for clamd and the worker; never run two during a rollout.
+  # No replicas field: KEDA's HPA owns the count (scaling.yaml).
+  # Karpenter adds Spot capacity for new pods, so a release never stops every worker at once.
   strategy:
-    type: Recreate
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 25%
   selector:
     matchLabels:
       app.kubernetes.io/name: worker
@@ -21,11 +24,24 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: worker
+      # Consolidation must not evict a busy worker. Spot interruption still can.
+      annotations:
+        karpenter.sh/do-not-disrupt: "true"
     spec:
       serviceAccountName: worker
-      # Longer than the slowest job: a 120 s scan, two 60 s tool timeouts and transfers.
+      # Workers run only on the Spot node pool.
+      nodeSelector:
+        workload: media-worker
+      tolerations:
+        - key: workload
+          operator: Equal
+          value: media-worker
+          effect: NoSchedule
+      # A Spot node is gone two minutes after the interruption warning, and the drain
+      # takes part of that. A job still running 60 s after SIGTERM (90 s minus the
+      # 30 s margin) is handed back for another worker to retry.
       # SHUTDOWN_GRACE_SECONDS on the worker container must match.
-      terminationGracePeriodSeconds: 300
+      terminationGracePeriodSeconds: 90
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -82,7 +98,7 @@ spec:
                 name: worker
           env:
             - name: SHUTDOWN_GRACE_SECONDS
-              value: "300"
+              value: "90"
           ports:
             - name: http
               containerPort: 8080

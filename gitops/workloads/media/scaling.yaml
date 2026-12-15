@@ -1,0 +1,38 @@
+# The KEDA operator reads queue depth with its own Pod Identity role, which
+# can only call sqs:GetQueueAttributes on the work queue.
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: keda-aws
+  annotations:
+    # On a fresh cluster the KEDA CRDs may not exist yet; the Application retries.
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  podIdentity:
+    provider: aws
+    identityOwner: keda
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: worker
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  scaleTargetRef:
+    name: worker
+  minReplicaCount: 0
+  # Below what the NodePool's 16-vCPU limit can hold at 500m per worker.
+  maxReplicaCount: 24
+  pollingInterval: 10
+  cooldownPeriod: 120
+  triggers:
+    - type: aws-sqs-queue
+      authenticationRef:
+        name: keda-aws
+      metadata:
+        queueURL: https://sqs.us-east-1.amazonaws.com/048543278169/eks-platform-work
+        awsRegion: us-east-1
+        # Messages per worker. In-flight messages count too (scaleOnInFlight
+        # defaults to true), so a busy worker is not scaled away.
+        queueLength: "5"
