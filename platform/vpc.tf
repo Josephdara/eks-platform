@@ -42,6 +42,7 @@ resource "aws_subnet" "private" {
   tags = {
     Name                              = "${local.cluster_name}-private-${each.key}"
     "kubernetes.io/role/internal-elb" = "1"
+    "karpenter.sh/discovery"          = local.cluster_name
   }
 }
 

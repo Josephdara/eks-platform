@@ -9,6 +9,7 @@ locals {
     reconciler                   = { namespace = "media", service_account = "reconciler" }
     aws-load-balancer-controller = { namespace = "kube-system", service_account = "aws-load-balancer-controller" }
     external-dns                 = { namespace = "kube-system", service_account = "external-dns" }
+    karpenter                    = { namespace = "kube-system", service_account = "karpenter" }
   }
 }
 
