@@ -108,6 +108,8 @@ The `media` namespace enforces Pod Security `restricted`. Every container runs a
 
 Worker pods select the `workload: media-worker` node label and tolerate the matching `NoSchedule` taint, so they run only on Spot nodes from the `workers` NodePool, where only node DaemonSets join them. The API stays on the system nodes.
 
+The API runs 2 replicas, spread one per system node. The spread rule counts only pods of the same release and only nodes the API can schedule on, so the old release's pods, Spot workers and a cordoned node do not skew it. The `media` namespace turns on the AWS Load Balancer Controller's readiness gate, so a new API pod counts as ready only once the target group reports it healthy, and a rollout cannot remove the last serving pod first. A stopping pod sleeps 15 s before shutting down, so it keeps answering while the load balancer stops sending to it. A PodDisruptionBudget allows one API pod down at a time during drains and node group updates.
+
 ## Network
 
 **Built**
@@ -160,6 +162,7 @@ Karpenter has two limits in a private cluster:
 | Taint and label | `workload=media-worker:NoSchedule`, label `workload: media-worker` | Only workers land on Spot. Controllers and the API stay on On-Demand nodes. |
 | Limit | 16 vCPUs | Half the account's 32-vCPU Spot quota, leaving room for replacements during an interruption |
 | Consolidation | `WhenEmptyOrUnderutilized` after 60 s. Empty nodes may all go at once; one node at a time for underuse or drift | Nodes leave soon after the queue empties, without churning a busy pool |
+| Worker protection | `karpenter.sh/do-not-disrupt` on worker pods, and a NodePool `terminationGracePeriod` of 90 s | Consolidation skips any node running a worker, and KEDA removes workers only as the queue empties. An interruption drain is capped at 90 s, which equals the worker's grace period, so its pods get `SIGTERM` as the drain starts. |
 | EC2NodeClass `workers` | AMI pinned to `al2023@v20261210`, IMDSv2 with hop limit 1, encrypted 40 GiB gp3, cost tags | Same hardening as the system nodes. A new AMI is a Git change. The disk holds several workers' scratch space and the worker image. |
 | Node identity | Role `eks-platform-karpenter-node` in `retained/`; instance profile and `EC2_LINUX` access entry in `platform/` | Terraform makes the instance profile, so the controller needs no IAM write permissions |
 | Discovery | `karpenter.sh/discovery` tags on the private subnets and the cluster security group | The EC2NodeClass selects by tag, so no subnet or group IDs are in Git |
@@ -261,7 +264,8 @@ Cost reporting uses a CUR 2.0 export with hourly granularity, resource IDs and E
 | Image decoders | Every libvips loader blocked except JPEG, PNG and WebP | `VIPS_BLOCK_UNTRUSTED` alone | That switch left GIF, TIFF, HEIF and PPM enabled |
 | Worker capacity | Spot nodes from Karpenter, scaled from zero by KEDA | A fixed On-Demand node group, or Cluster Autoscaler | Workers are idle most of the time and every job is safe to retry, which suits Spot. Karpenter picks an instance type per launch instead of scaling a fixed group. |
 | Worker scaling signal | SQS queue depth, including in-flight messages | CPU-based HPA | CPU says nothing about waiting work, and an HPA cannot scale to zero. Counting in-flight messages stops KEDA removing a worker mid-job. |
-| Interruption handling | No `karpenter.sh/do-not-disrupt` on workers, 90 s grace period | Protecting busy pods from disruption | Karpenter honours `do-not-disrupt` during an interruption drain, so the busy node kept taking jobs until EC2 reclaimed it. The worker already finishes or hands back its job on `SIGTERM`. |
+| Interruption handling | `karpenter.sh/do-not-disrupt` on workers, with a 90 s NodePool `terminationGracePeriod` | The annotation alone, or no annotation | The annotation alone blocked the interruption drain, so the busy node kept taking jobs until EC2 reclaimed it. Without it, consolidation could evict a busy worker. The grace period caps the drain, and Karpenter deletes a pod at the node's deadline minus the pod's grace, so a 90 s pod gets `SIGTERM` at once. |
+| API availability | 2 replicas spread across system nodes, readiness gate, PodDisruptionBudget, 15 s pre-stop sleep | 1 replica | AZ rebalancing replaced the node running the only API pod and probes failed for 21 s. EKS does not respect PodDisruptionBudgets during AZ rebalancing, so only a second replica on another node covers it. |
 | Worker replica count | Created at 0, ignored by Argo CD | Leaving `replicas` unset | Unset means 1, so every bootstrap launched a Spot node for no work, and a sync could reset what KEDA set |
 | Spot node instance profile | Made by Terraform | Created by Karpenter | The controller then needs no IAM write permissions, and `terraform destroy` removes the profile |
 | Malware scanner | clamd as a native sidecar with signatures baked into the image | A shared clamd service, or downloading signatures at start | The scanner is ready about 10 s after start with no network call, and the image digest records exactly which signatures scanned a file |

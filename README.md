@@ -15,6 +15,7 @@ If you want to run it yourself, start with the [runbook](docs/RUNBOOK.md).
 | ...of which installing Argo CD and syncing its Applications, including the media workload | 92 s |
 | Rebuild from nothing with 6 Applications, adding the AWS Load Balancer Controller and ExternalDNS | **1,289 s**: 983 s Terraform, 306 s Argo CD |
 | Rebuild from nothing with 9 Applications, adding Karpenter, KEDA and the Spot NodePool | **987 s**: 881 s Terraform, 106 s Argo CD |
+| Latest rebuild from nothing, 9 Applications | **830 s**: 717 s Terraform, 113 s Argo CD. No Spot node started at bootstrap. |
 | Bootstrap on a cluster that already existed | 79 s |
 | Disposable resources created and destroyed per cycle | 57 and 57 |
 | Latest teardown with the orphan check | Clean on all 14 resource checks, no Spot instances, launch templates or instance profiles left |
@@ -41,18 +42,31 @@ Upload to `READY` in a cold run is mostly startup. A warm worker processes a fil
 
 ### Spot interruption drill
 
-AWS Fault Injection Service sent a real Spot interruption notice to one worker node during a 20-file burst. A drill switch held each job for 45 s, so the node was busy when the notice arrived.
+AWS Fault Injection Service sent a real Spot interruption notice to one worker node during a 20-file burst. A drill switch held each job for 120 s, longer than the 60 s a stopping worker keeps a job, so the jobs on that node had to be handed to other workers.
 
 | Check | Result |
 |---|---|
-| Notice to node tainted | Under 0.1 s. Karpenter read the notice from its interruption queue and stopped new pods landing on the node. |
-| Notice to replacement node requested | **1.4 s** |
-| In-flight jobs | The 3 jobs on the node got `SIGTERM`, finished and published `READY` 25 to 27 s after the notice, well inside the 2-minute warning |
-| Replacement workers | Running 66 s after the notice, on a node in the other zone |
+| Notice to node tainted | 70 ms. Karpenter read the notice from its interruption queue and stopped new pods landing on the node. |
+| Busy workers told to stop | At the notice. Workers carry `karpenter.sh/do-not-disrupt`, and the NodePool's 90 s `terminationGracePeriod` overrides it: Karpenter deleted the 3 busy pods at once, granting each 89 s of its 90 s grace period. |
+| Notice to replacement node requested | **2.2 s**, a Spot node in the other zone |
+| Jobs handed back | Each stopping worker released its job at 60 s. Workers on the replacement node claimed all 3 assets 63 s after the notice, and they were `READY` about 184 s after it, including the 120 s hold. |
+| Records against S3 | Each record publishes the new attempt's keys. Two evicted workers had written outputs under their own attempt prefix after giving up the lease, and no record references them. |
 | Assets | **20 of 20 `READY`**, valid thumbnails, 0 duplicates, 0 messages in the DLQ |
-| API during the drill | 360 health probes, 0 failures |
 
-Upload to `READY` in the drill runs (p50 258 s) is not comparable with the burst, because each job was held for 45 s on purpose and 4 workers shared 20 files.
+An earlier run held each job for 45 s, so the busy workers finished their own jobs 25 to 27 s after the notice. The replacement node was requested 1.4 s after the notice, and 360 API probes all succeeded. Upload to `READY` in the drill runs is not comparable with the burst, because each job was held on purpose.
+
+### Consolidation with workers running
+
+While the drill's jobs ran down, Karpenter recorded `DisruptionBlocked` on the two remaining Spot nodes 8 and 7 times over 12 minutes, each citing the `do-not-disrupt` annotation on a worker pod. It evicted no worker. KEDA removed the workers once the queue was empty, and Karpenter then removed both nodes as `Empty`. The last node was gone 4 min 18 s after the final asset reached `READY`. The events show Karpenter refusing to disrupt nodes with workers on them; at the default log level they do not show whether it had chosen either one for consolidation.
+
+### API availability
+
+| Check | Result |
+|---|---|
+| During the drill burst, with 1 API replica | 4 of 566 health probes failed over 21 s: three timeouts and one `503`. The node group's AZ rebalancing replaced the system node running the API. See the problem entry below. |
+| Draining a system node, with 2 API replicas spread across nodes | **598 of 598 probes returned `200`** over 10 minutes, once a second, covering the drain, the API pod moving and the uncordon. Median 82 ms, slowest 165 ms. |
+
+The drain is the closest test I can run on demand. AZ rebalancing itself ignores PodDisruptionBudgets, so the protection there is the second replica on another node.
 
 The experiment can only interrupt instances tagged with the worker NodePool. The IAM policy simulator confirmed its role is denied on an untagged instance, on an instance from another pool, and for `TerminateInstances`.
 
@@ -111,7 +125,9 @@ Raw results are in my private evidence bucket. Each bootstrap file holds the run
 - `s3://eks-platform-evidence-<account-id>-us-east-1/phase3/` (edge, sign-in and recovery drills, one client file and one server-side note per drill)
 - `s3://eks-platform-evidence-<account-id>-us-east-1/bootstrap/bootstrap-20261215T033459Z.json` (rebuild from nothing with Karpenter and KEDA)
 - `s3://eks-platform-evidence-<account-id>-us-east-1/scaling/` (the smoke run and the 50-file burst: every upload, every asset's final record, the 2-second samples, the health probes and a summary)
-- `s3://eks-platform-evidence-<account-id>-us-east-1/drills/` (the Spot interruption runs, with the same files plus the FIS experiment record and the Karpenter log)
+- `s3://eks-platform-evidence-<account-id>-us-east-1/drills/` (the Spot interruption runs, with the same files plus the FIS experiment record and the Karpenter log; the 120 s run also holds the Kubernetes events, the pod watch logs and the system node group's scaling activity)
+- `s3://eks-platform-evidence-<account-id>-us-east-1/bootstrap/bootstrap-20261215T141856Z.json` (latest rebuild from nothing)
+- `s3://eks-platform-evidence-<account-id>-us-east-1/drills/node-drain-20261215T150000Z/` (the drain test: every probe, the events, the PodDisruptionBudgets and the API pod specs)
 - `s3://eks-platform-evidence-<account-id>-us-east-1/measurements/measurements-20261213T214311Z.json` (first clamd sizing and Pod Identity check)
 - `s3://eks-platform-evidence-<account-id>-us-east-1/cost/cur-by-service-and-project-2026-12-athena-252b468f-4b18-4c12-ac5d-4d748f120a30.csv` (cost by service and `project` tag)
 - `s3://eks-platform-evidence-<account-id>-us-east-1/cost/cur-line-item-types-2026-12-athena-dacff04d-f277-4ad4-ba1b-4200e0010173.csv` (usage and credit lines)
@@ -123,9 +139,10 @@ Raw results are in my private evidence bucket. Each bootstrap file holds the run
 - **An EKS 1.37 cluster** on the standard support price, with access entries instead of the `aws-auth` ConfigMap, a public endpoint limited to one IP, IMDSv2 with a hop limit of 1 on every node, and pinned managed add-ons.
 - **GitOps from the first minute.** A script installs Argo CD once, and Argo CD then manages its own upgrades, every add-on and the media workload from `gitops/`. A release is a Git change to an image digest.
 - **A public edge with a narrow door.** The AWS Load Balancer Controller creates an internet-facing ALB for the API Ingress, using an ACM certificate validated through Route 53. ExternalDNS publishes the hostname and removes it when the Ingress goes. The ALB's security group comes from Terraform and admits only the admin address.
+- **An API that survives losing a node.** Two replicas, spread across the system nodes per release, behind the load balancer's readiness gate, with a PodDisruptionBudget and a short pre-stop sleep so a stopping pod keeps serving while the load balancer drains it.
 - **Sign-in with Amazon Cognito.** Self-service sign-up is off and test users are created by an administrator. The API accepts only access tokens from one app client, checks the signature against the pool's published keys, and checks issuer, `token_use`, `client_id` and expiry. Every record and key is scoped to the token's `sub`, so another user's asset returns 404.
 - **An event-driven data layer** that outlives the cluster: an S3 bucket encrypted with the KMS key, a DynamoDB table, an EventBridge rule, an SQS work queue, and dead-letter queues for both the work and the event delivery, with an alarm on failed deliveries.
-- **Workers on Spot, scaled from zero.** KEDA reads the work queue's depth with its own read-only role and runs one worker per 5 messages, up to 24, and none when the queue is empty. Karpenter launches Spot nodes from c, m and r instance types of generation 6 or newer, capped at 16 vCPUs, behind a taint only workers tolerate. It reads Spot interruption, rebalance, health and state-change events from an SQS queue, drains a node as soon as its notice arrives, and removes empty nodes after 60 s.
+- **Workers on Spot, scaled from zero.** KEDA reads the work queue's depth with its own read-only role and runs one worker per 5 messages, up to 24, and none when the queue is empty. Karpenter launches Spot nodes from c, m and r instance types of generation 6 or newer, capped at 16 vCPUs, behind a taint only workers tolerate. It reads Spot interruption, rebalance, health and state-change events from an SQS queue, drains a node as soon as its notice arrives, and removes empty nodes after 60 s. Consolidation leaves nodes with workers on them alone, and every drain is capped at 90 s.
 - **Recovery for interrupted work.** A claim is one conditional DynamoDB write that sets a 90 s lease. Heartbeats renew it, a lost lease lets another worker take over, and a stale worker cannot publish. A worker finishes its job on `SIGTERM` within a 90 s grace period, inside the 2-minute Spot warning, or hands the message back at 60 s. After 5 failed receives a message lands in the DLQ, and a reconciler marks the asset `FAILED` only where it can prove retries are exhausted, before an operator redrives.
 - **Least-privilege workload identity.** Each pod gets its own IAM role through EKS Pod Identity. The roles trust only their own service account in this cluster. S3 permissions are split by prefix, the reconciler cannot delete or redrive messages, and ExternalDNS may only change address and TXT records in one zone.
 - **Hardened containers.** Both images are built from digest-pinned bases with hash-locked dependencies, run as a non-root user with a read-only root filesystem, and pass smoke tests before they are pushed. ClamAV runs beside the worker as a native sidecar.
@@ -155,7 +172,11 @@ The running platform costs about $0.38 per hour at list prices, of which the loa
 
 **Karpenter could not launch Spot instances.** The first worker node failed with `AuthFailure.ServiceLinkedRoleCreationNotPermitted`. EC2 creates the `AWSServiceRoleForEC2Spot` service-linked role by itself only when Spot is requested from the console, and this account had never done that. Terraform in `retained/` now creates the role, and the next launch succeeded. A fresh account gets it with the rest of the retained resources, and the runbook covers the error.
 
-**A Spot interruption did not drain the busy node.** In the first interruption drill, Karpenter tainted the node within a second of the notice but did not evict the worker, which kept taking new jobs until EC2 reclaimed the instance. The replacement node was requested 2 min 19 s after the notice. The cause was the `karpenter.sh/do-not-disrupt` annotation on the worker pods: Karpenter respects it while draining, and the NodePool sets no `terminationGracePeriod` to override it. I removed the annotation, because the worker already finishes or hands back its job on `SIGTERM` and consolidation only removes nodes that are empty or underused. The repeat drill drained the node at once and requested the replacement 1.4 s after the notice.
+**A Spot interruption did not drain the busy node.** In the first interruption drill, Karpenter tainted the node within a second of the notice but did not evict the worker, which kept taking new jobs until EC2 reclaimed the instance. The replacement node was requested 2 min 19 s after the notice. The cause was the `karpenter.sh/do-not-disrupt` annotation on the worker pods: Karpenter respects it while draining, and the NodePool set no `terminationGracePeriod` to override it. Removing the annotation fixed the drain, and the repeat drill requested the replacement 1.4 s after the notice, but it also left busy workers open to consolidation. The final fix keeps the annotation and gives the NodePool a 90 s `terminationGracePeriod`. Karpenter deletes a pod at the node's deadline minus the pod's grace period, and both are 90 s, so a drain sends `SIGTERM` at once while consolidation still skips busy nodes. The 120 s drill confirmed both: busy workers stopped at the notice, and consolidation was blocked until no worker was left on the nodes.
+
+**A node replacement took the API down for 21 seconds.** During the 120 s drill, both system nodes had started in one zone. The node group's AZ rebalancing tried three times to launch an `m6i.large` in the other zone, hit `InsufficientInstanceCapacity`, succeeded on the fourth try and then terminated a node to return to two. That node ran the only API pod, and 4 health probes failed. The EKS documentation says PodDisruptionBudgets are not respected during AZ rebalancing, so the fix had to survive an unplanned node loss: the API now runs 2 replicas spread across nodes, behind the load balancer's readiness gate so a new pod takes traffic only once the target group reports it healthy, with a 15 s pre-stop sleep and a PodDisruptionBudget for planned drains. A drain of one system node afterwards kept all 598 probes at `200`.
+
+**The spread rule put both API pods on one node.** The first rollout of the 2-replica API scaled the old release up while starting the new one, and the spread rule counted the old release's pod on the other node, so both new pods landed together. The rule now counts only pods of the same release (`matchLabelKeys: [pod-template-hash]`) and only nodes the API can use (`nodeTaintsPolicy: Honor`), so Spot workers and a cordoned node no longer count as free slots. The next rollout placed one pod on each node, and the drain moved the evicted pod to the other node.
 
 **Every bootstrap briefly launched a Spot node.** Argo CD created the worker Deployment with the default of 1 replica before KEDA took over, so Karpenter started a node for a worker that had no work. The Deployment is now created at 0 replicas, and the media Application ignores the replica count, so a sync never resets what KEDA set. After the change synced to the running cluster, the worker stayed at zero.
 
@@ -179,4 +200,4 @@ The running platform costs about $0.38 per hour at list prices, of which the loa
 
 ## Scope
 
-This covers the infrastructure, cluster, GitOps bootstrap, teardown, cost reporting, the edge and sign-in, the media pipeline with its recovery paths, and Spot scaling with KEDA and Karpenter. Measured but not yet addressed: the 50-file burst placed every Spot node in one zone, a cold start takes about 76 s to the first `READY` asset, and the stale-attempt drill's step of running 2 worker replicas needs reworking now that KEDA sets the count. Signed releases, observability, per-pod cost figures, a fallback when one zone lacks node capacity, and cleanup of outputs from attempts that never published come next. The drill notes record what each drill could not observe directly. Full results are in the files listed above.
+This covers the infrastructure, cluster, GitOps bootstrap, teardown, cost reporting, the edge and sign-in, the media pipeline with its recovery paths, and Spot scaling with KEDA and Karpenter. Measured but not yet addressed: the 50-file burst placed every Spot node in one zone, a cold start takes about 76 s to the first `READY` asset, the stale-attempt drill's step of running 2 worker replicas needs reworking now that KEDA sets the count, the system node group still runs 2 `m6i.large` nodes while its pods request 1.57 vCPU and 2.3 GiB, and after a drain both API pods stay on one node until the next rollout. Signed releases, observability, per-pod cost figures, a fallback when one zone lacks node capacity, and cleanup of outputs from attempts that never published come next. The drill notes record what each drill could not observe directly. Full results are in the files listed above.

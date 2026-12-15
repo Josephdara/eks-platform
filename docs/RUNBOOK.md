@@ -347,10 +347,10 @@ kubectl -n argocd get applications
 ```
 
 ```bash
-kubectl -n media get pods
+kubectl -n media get pods -o wide
 ```
 
-Both system nodes are `Ready`, and `root`, `argocd`, `aws-load-balancer-controller`, `external-dns`, `karpenter`, `keda`, `media`, `metrics-server` and `worker-nodes` are `Synced` and `Healthy`. The `api` pod shows `1/1`.
+Both system nodes are `Ready`, and `root`, `argocd`, `aws-load-balancer-controller`, `external-dns`, `karpenter`, `keda`, `media`, `metrics-server` and `worker-nodes` are `Synced` and `Healthy`. Two `api` pods show `1/1`, one on each system node.
 
 There is no `worker` pod yet. The worker runs on Spot nodes that Karpenter starts only when there is work, and KEDA scales it from zero when messages arrive in the work queue. Check the scaler is ready:
 
@@ -470,7 +470,7 @@ Three settings in the `worker` config map of `gitops/workloads/media/kustomizati
 
 | Switch | What it does |
 |---|---|
-| `TEST_PAUSE_FIRST_ATTEMPT_SECONDS` | Pauses a worker after it writes outputs and before it publishes, on an asset's first attempt only, with heartbeats stopped. Must be longer than the 90 s lease plus the 30 s margin. Run 2 worker replicas so another worker can take over. |
+| `TEST_PAUSE_FIRST_ATTEMPT_SECONDS` | Pauses a worker after it writes outputs and before it publishes, on an asset's first attempt only, with heartbeats stopped. Must be longer than the 90 s lease plus the 30 s margin. Another worker must be running to take over. KEDA now sets the worker count, and I have not re-run this drill since it did. |
 | `TEST_EXTRA_JOB_SECONDS` | Holds every job this long after the scan and type check, with heartbeats running |
 | `TEST_SCANNER_UNAVAILABLE` | Treats clamd as down, so every job is retried with backoff until the message reaches the DLQ |
 
@@ -516,15 +516,15 @@ Results go to `tmp/results/burst-<UTC time>/`. The last line prints the command 
 
 The drill interrupts one Spot worker node while it holds jobs, and checks that every file still finishes. It uses the FIS experiment in `retained/`, which can only target instances tagged with the `workers` node pool.
 
-Jobs normally take about a second, so first make each one last 45 seconds. That keeps a worker busy when the interruption arrives.
+Jobs normally take about a second, so first make each one last 120 seconds. That keeps a worker busy when the interruption arrives, and longer than the 60 s a stopping worker keeps a job, so the jobs on the interrupted node are handed to other workers.
 
-1. Set `TEST_EXTRA_JOB_SECONDS=45` in the `worker` config map of `gitops/workloads/media/kustomization.yaml`, then commit and push. Once Argo CD has synced, check the value the worker will read:
+1. Set `TEST_EXTRA_JOB_SECONDS=120` in the `worker` config map of `gitops/workloads/media/kustomization.yaml`, then commit and push. Once Argo CD has synced, check the value the worker will read:
 
    ```bash
    c=$(kubectl -n media get deploy worker -o jsonpath='{.spec.template.spec.containers[0].envFrom[1].configMapRef.name}'); kubectl -n media get cm "$c" -o jsonpath='{.data.TEST_EXTRA_JOB_SECONDS}{"\n"}'
    ```
 
-   It prints `45`.
+   It prints `120`.
 
 2. Start a 20-file burst with the command from [Run a burst test](#run-a-burst-test), changing the last part to `--images 16 --videos 4`.
 
@@ -550,9 +550,49 @@ Jobs normally take about a second, so first make each one last 45 seconds. That 
 kubectl -n kube-system logs -l app.kubernetes.io/name=karpenter --tail=-1 | grep 'interruption message'
 ```
 
-The workers on that node stop taking new jobs, finish the one they hold, and exit. Karpenter starts a replacement node at the same time. In my run, the replacement was requested 1.3 seconds after the notice, the three busy workers finished their jobs 26 seconds after they were told to stop, and replacement workers were running 66 seconds after the notice. The burst summary shows all 20 files `READY`, with `not_finished` and `duplicates` at `0`.
+The workers on that node get `SIGTERM` at once, stop taking new jobs, and hand their jobs back after 60 seconds. Karpenter starts a replacement node at the same time. Workers elsewhere claim the handed-back assets and finish them. The node's events show Karpenter overriding the workers' `do-not-disrupt` annotation:
+
+```bash
+kubectl get events -A --sort-by=.lastTimestamp | grep -E 'grace-period|DisruptionBlocked|Disrupting'
+```
+
+You see `granted 89 seconds of grace-period` for each worker on the interrupted node. Later, while workers still run on the other Spot nodes, `DisruptionBlocked` lines cite the `do-not-disrupt` annotation, and once they are gone, `Disrupting Node: Empty`.
+
+In my run, the replacement node was requested 2.2 seconds after the notice, workers on it claimed the three handed-back assets 63 seconds after the notice, and those assets were `READY` about 184 seconds after it, including the 120-second hold. The burst summary shows all 20 files `READY`, with `not_finished` and `duplicates` at `0`.
 
 5. Set `TEST_EXTRA_JOB_SECONDS` back to `0`, then commit and push.
+
+## Check the API survives a node drain
+
+This moves every pod off one system node, the way a node group update does, and checks that the API keeps answering. Replace `<node-name>` with one of the names from `kubectl get nodes` that has an `api` pod on it.
+
+1. Check both API pods are ready on different nodes, and the PodDisruptionBudget allows one to go:
+
+   ```bash
+   kubectl -n media get pods -l app.kubernetes.io/name=api -o wide
+   ```
+
+   ```bash
+   kubectl -n media get pdb api
+   ```
+
+   `ALLOWED DISRUPTIONS` is `1`.
+
+> **Warning:** while the node is drained, the cluster runs on one system node. Uncordon it when you are done.
+
+2. Drain the node:
+
+   ```bash
+   kubectl drain <node-name> --ignore-daemonsets --delete-emptydir-data --timeout=5m
+   ```
+
+3. Bring it back:
+
+   ```bash
+   kubectl uncordon <node-name>
+   ```
+
+**Check it worked.** During the drain, the other API pod keeps serving while the evicted one stops, and its replacement starts on the node that was not drained. One Karpenter pod stays `Pending` until the uncordon, because its two replicas must run on different nodes. Afterwards every Application is `Synced` and `Healthy`. Both API pods stay on the node that was not drained until the next rollout spreads them again. In my run, health probes once a second for 10 minutes, across the drain and the uncordon, all returned `200`.
 
 ## Your IP changed
 
