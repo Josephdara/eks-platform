@@ -30,6 +30,12 @@ resource "aws_iam_role_policy_attachment" "karpenter_node" {
   policy_arn = "arn:${local.partition}:iam::aws:policy/${each.key}"
 }
 
+# EC2 creates this role by itself only for Spot requests made in the console.
+# Karpenter requests Spot through the API, so the role must exist first.
+resource "aws_iam_service_linked_role" "spot" {
+  aws_service_name = "spot.amazonaws.com"
+}
+
 # Karpenter 1.15.4's published controller policy, Sids unchanged, with these
 # differences: the instance profile is made by Terraform, so the
 # instance-profile write statements are left out, and ec2:RebootInstances is
