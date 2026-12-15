@@ -21,13 +21,18 @@ spec:
         app.kubernetes.io/name: api
     spec:
       serviceAccountName: api
+      # Spread each release's pods only against each other, and only over nodes the
+      # API can use, so Spot workers and a cordoned node do not count as free slots.
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
           whenUnsatisfiable: DoNotSchedule
+          nodeTaintsPolicy: Honor
           labelSelector:
             matchLabels:
               app.kubernetes.io/name: api
+          matchLabelKeys:
+            - pod-template-hash
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
