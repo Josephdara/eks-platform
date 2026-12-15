@@ -26,7 +26,7 @@ flowchart LR
 1. The client signs in with Amazon Cognito and calls the API over HTTPS through an ALB with an access token. The API checks the token and uses its `sub` as the owner. **Built**
 2. The API creates a `PENDING` asset record in DynamoDB and returns a presigned S3 POST for a unique key under `incoming/`. **Built**
 3. S3 sends the object-created event to EventBridge, which routes it to the SQS work queue. **Built**
-4. KEDA scales workers on queue depth, and Karpenter launches Spot nodes for pending worker pods. **Next.** Today one worker pod runs on the system nodes.
+4. KEDA scales workers on queue depth, and Karpenter launches Spot nodes for pending worker pods. **Built**
 5. A worker claims the asset, scans it, writes derivatives under `processed/` and records a terminal state in DynamoDB. **Built**
 6. The client reads status and downloads derivatives through the API. **Built**
 
@@ -47,8 +47,8 @@ Resources are split by how long they should live. Each root has its own state fi
 | Root | Lifetime | Holds | Status |
 |---|---|---|---|
 | `bootstrap/` | Permanent | The S3 bucket that stores Terraform state | **Built** (6 resources) |
-| `retained/` | Kept between sessions | KMS key, ECR repositories, Route 53 zone, evidence bucket, CUR 2.0 export with Glue and Athena, cost allocation tags, asset bucket, DynamoDB table, SQS queues, EventBridge rule and alarm, Cognito user pools, the API's ACM certificate, workload IAM roles | **Built** (64 resources) |
-| `platform/` | Created and destroyed every session | VPC, subnets, NAT gateway, gateway endpoints, EKS cluster, system node group, EKS add-ons, the API load balancer's security group, Pod Identity associations | **Built** (40 resources) |
+| `retained/` | Kept between sessions | KMS key, ECR repositories, Route 53 zone, evidence bucket, CUR 2.0 export with Glue and Athena, cost allocation tags, asset bucket, DynamoDB table, SQS queues, EventBridge rule and alarm, Cognito user pools, the API's ACM certificate, workload IAM roles, the Karpenter node role, the EC2 Spot service-linked role, the FIS role and experiment template | **Built** (76 resources) |
+| `platform/` | Created and destroyed every session | VPC, subnets, NAT gateway, gateway endpoints, EKS cluster, system node group, EKS add-ons, the API load balancer's security group, Pod Identity associations, Karpenter's instance profile, node access entry, interruption queue and its EventBridge rules, discovery tags | **Built** (57 resources) |
 
 Retained resources cost almost nothing while idle, and keeping them preserves asset records, queued events, workload roles, the token issuer, test users and the certificate across sessions. The platform root is where the hourly cost is, so it only exists while someone is working.
 
@@ -93,7 +93,7 @@ A job checks the size with `HeadObject` before downloading, detects the type fro
 ### Recovery
 
 - **Lost lease.** If a worker stops renewing its lease, another worker claims the asset with a new attempt once the lease and the 30 s margin pass. The old worker's final update is conditioned on its own attempt and lease, so it cannot publish, and its outputs stay unreferenced under its own attempt prefix.
-- **Shutdown.** On `SIGTERM` the worker stops polling and finishes the current job. If the job cannot finish within the 300 s grace period, it clears the lease and makes the message visible again at 270 s.
+- **Shutdown.** On `SIGTERM` the worker stops polling and finishes the current job. If the job cannot finish within the 90 s grace period, it clears the lease and makes the message visible again at 60 s. A Spot instance gets a 2-minute warning, so the whole shutdown fits inside it.
 - **Dead letters.** After 5 receives a message moves to the work DLQ. The reconciler, a suspended CronJob that an operator runs on demand, reads each DLQ message and sets `FAILED` only where retries are confirmed exhausted: a `PROCESSING` record whose recorded message matches and whose lease has expired, or a `PENDING` record whose key matches and whose upload version exists. Each change is one conditional update, so a worker that claims the asset meanwhile keeps its claim. The reconciler ends with a verdict of `ready`, `not-ready` or `empty`, and the operator redrives only on `ready` or `empty`. Its role cannot delete, send or redrive messages.
 - **Redrive.** A redriven message has a new message ID. A worker claims a `FAILED` asset from it with a fresh attempt for the bound version, and discards it if the asset is already `READY` or `REJECTED`.
 
@@ -104,7 +104,9 @@ A job checks the size with `HeadObject` before downloading, detects the type fro
 | `api` | API on port 8080, Service on port 80 | 50m CPU, 128 MiB | 256 MiB |
 | `worker` | clamd as a native sidecar, then the worker | clamd 250m and 1,600 MiB; worker 250m and 512 MiB | clamd 1,600 MiB; worker 1 GiB |
 
-The `media` namespace enforces Pod Security `restricted`. Every container runs as uid 1000 with a read-only root filesystem, no privilege escalation and no capabilities. The worker pod shares the clamd socket and a scan folder between its containers through size-limited `emptyDir` volumes. The worker only starts once clamd answers a ping, and clamd stops after the worker, so a job can finish its scan during shutdown. The worker Deployment uses `Recreate`, so a rollout never runs two clamd copies at once.
+The `media` namespace enforces Pod Security `restricted`. Every container runs as uid 1000 with a read-only root filesystem, no privilege escalation and no capabilities. The worker pod shares the clamd socket and a scan folder between its containers through size-limited `emptyDir` volumes. The worker only starts once clamd answers a ping, and clamd stops after the worker, so a job can finish its scan during shutdown. Each worker pod has its own clamd, so the worker Deployment uses a rolling update that starts new pods before stopping old ones (`maxUnavailable: 0`). It is created at 0 replicas, and KEDA sets the count from then on.
+
+Worker pods select the `workload: media-worker` node label and tolerate the matching `NoSchedule` taint, so they run only on Spot nodes from the `workers` NodePool, where only node DaemonSets join them. The API stays on the system nodes.
 
 ## Network
 
@@ -144,10 +146,29 @@ Karpenter has two limits in a private cluster:
 | API endpoint | Private access on, public access limited to one admin CIDR | `kubectl` works from the admin's machine and nowhere else on the internet |
 | Control plane logs | `audit` and `authenticator`, 7-day retention | The log group is created before the cluster so EKS never creates one that keeps logs forever |
 | Add-ons | `vpc-cni`, `kube-proxy`, `eks-pod-identity-agent` before nodes; `coredns` after | Versions pinned in Terraform. Nodes only become Ready once the CNI and kube-proxy exist. |
-| System node group | 2 x `m6i.large`, On-Demand, AL2023, fixed size | Runs controllers, Argo CD, the API and, for now, the worker |
+| System node group | 2 x `m6i.large`, On-Demand, AL2023, fixed size | Runs controllers, Argo CD, Karpenter, KEDA and the API |
 | Node hardening | IMDSv2 required, hop limit 1, encrypted 20 GiB gp3 root volume | Pods cannot read the node's instance credentials |
 
-**Next:** a Karpenter Spot NodePool (tainted, several instance types, consolidation, interruption queue) and KEDA.
+### Worker nodes on Spot
+
+**Built**
+
+| Setting | Value | Why |
+|---|---|---|
+| Karpenter | Chart 1.15.4 in `kube-system`, 2 replicas on the system nodes, managed by Argo CD | It must not run on the nodes it manages |
+| NodePool `workers` | Spot only, amd64, categories c, m and r, generation 6 or newer, sizes large to 2xlarge | Many instance pools give Spot more places to find capacity, and Karpenter picks the cheapest that fits |
+| Taint and label | `workload=media-worker:NoSchedule`, label `workload: media-worker` | Only workers land on Spot. Controllers and the API stay on On-Demand nodes. |
+| Limit | 16 vCPUs | Half the account's 32-vCPU Spot quota, leaving room for replacements during an interruption |
+| Consolidation | `WhenEmptyOrUnderutilized` after 60 s. Empty nodes may all go at once; one node at a time for underuse or drift | Nodes leave soon after the queue empties, without churning a busy pool |
+| EC2NodeClass `workers` | AMI pinned to `al2023@v20261210`, IMDSv2 with hop limit 1, encrypted 40 GiB gp3, cost tags | Same hardening as the system nodes. A new AMI is a Git change. The disk holds several workers' scratch space and the worker image. |
+| Node identity | Role `eks-platform-karpenter-node` in `retained/`; instance profile and `EC2_LINUX` access entry in `platform/` | Terraform makes the instance profile, so the controller needs no IAM write permissions |
+| Discovery | `karpenter.sh/discovery` tags on the private subnets and the cluster security group | The EC2NodeClass selects by tag, so no subnet or group IDs are in Git |
+| Interruption queue | SQS queue with 300 s retention, fed by EventBridge rules for Spot interruption warnings, rebalance recommendations, AWS Health events, instance state changes and capacity reservation warnings | Karpenter taints and drains a node as soon as a notice arrives and requests a replacement at once |
+| Spot service-linked role | `AWSServiceRoleForEC2Spot`, created in `retained/` | EC2 creates it on its own only for console Spot requests. Without it, Karpenter's first launch fails. |
+
+KEDA (chart 2.21.1) runs a ScaledObject on the worker Deployment: between 0 and 24 replicas, one per 5 messages, counting both visible and in-flight messages, checked every 10 s, with a 120 s cooldown before scaling to zero. The operator reads the queue with its own Pod Identity role, which can only call `sqs:GetQueueAttributes` on the work queue. Its maximum of 24 workers at 500m CPU each fits within the NodePool's 16 vCPUs.
+
+An AWS FIS experiment template in `retained/` sends a Spot interruption notice to one running instance tagged with the `workers` NodePool and this cluster, with a 2-minute warning. Its role may call `ec2:SendSpotInstanceInterruptions` only on instances carrying that NodePool tag.
 
 ## Identity
 
@@ -156,7 +177,7 @@ Karpenter has two limits in a private cluster:
 - An IAM user, `bootstrap`, with MFA and access keys. It can only assume roles.
 - An IAM role, `terraform-admin`, that trusts `bootstrap` only when MFA is present. Terraform, the scripts and the console all work through this role.
 - The cluster grants Kubernetes access to `terraform-admin` through an access entry. No other human principal has one.
-- Five workload roles live in `retained/`: `eks-platform-api`, `eks-platform-worker`, `eks-platform-reconciler`, `eks-platform-aws-load-balancer-controller` and `eks-platform-external-dns`. Each trusts the EKS Pod Identity service only for its own service account and namespace in this cluster. The associations live in `platform/` and are recreated with the cluster.
+- Seven workload roles live in `retained/`: `eks-platform-api`, `eks-platform-worker`, `eks-platform-reconciler`, `eks-platform-aws-load-balancer-controller`, `eks-platform-external-dns`, `eks-platform-karpenter` and `eks-platform-keda-operator`. Each trusts the EKS Pod Identity service only for its own service account and namespace in this cluster. The associations live in `platform/` and are recreated with the cluster.
 
 | Role | S3 | DynamoDB | SQS | KMS |
 |---|---|---|---|---|
@@ -164,11 +185,13 @@ Karpenter has two limits in a private cluster:
 | Worker | `GetObjectVersion` and `PutObjectVersionTagging` under `incoming/`, `PutObject` under `processed/` | `GetItem`, `UpdateItem` | Receive, delete and change visibility on the work queue | Same as the API |
 | Reconciler | `GetObjectVersion` under `incoming/` | `GetItem`, `UpdateItem` | Receive, change visibility and read attributes on the work DLQ. No delete, send or redrive. | None |
 
-The load balancer controller role uses the policy published with controller chart 3.7.1, kept in `retained/policies/`. The ExternalDNS role may only create, upsert or delete `A`, `AAAA` and `TXT` records in this zone.
+The load balancer controller role uses the policy published with controller chart 3.7.1, kept in `retained/policies/`. The ExternalDNS role may only create, upsert or delete `A`, `AAAA` and `TXT` records in this zone. The Karpenter role uses the controller policy published with Karpenter 1.15.4, minus the instance-profile writes (Terraform makes the profile) and `ec2:RebootInstances` (node repair is off). The KEDA role may only read the work queue's attributes.
+
+Two more roles are not for pods. `eks-platform-karpenter-node` is the role Spot nodes run as. `eks-platform-fis` is trusted only by FIS experiments in this account and Region, and may only interrupt instances tagged with the `workers` NodePool.
 
 With Bucket Keys, the KMS encryption context is the bucket ARN, so KMS cannot tell one prefix from another. The S3 statements carry the prefix split.
 
-**Next:** Pod Identity roles for the KEDA operator and the Kyverno admission controller, and a GitHub Actions OIDC role restricted to this repository's main branch.
+**Next:** a Pod Identity role for the Kyverno admission controller, and a GitHub Actions OIDC role restricted to this repository's main branch.
 
 ## GitOps
 
@@ -179,11 +202,13 @@ With Bucket Keys, the KMS encryption context is the bucket ARN, so KMS cannot te
 - `gitops/apps/argocd.yaml` describes Argo CD itself, with the same chart version and values file, so Argo CD manages its own upgrades from Git.
 - `gitops/apps/metrics-server.yaml` installs metrics-server (chart 3.14.0).
 - `gitops/apps/aws-load-balancer-controller.yaml` (chart 3.7.1) creates the ALB for the API Ingress, and `gitops/apps/external-dns.yaml` (chart 1.24.0) publishes its hostname to the Route 53 zone with `policy: sync`.
-- `gitops/apps/media.yaml` deploys the Kustomize base in `gitops/workloads/media/`, with automated sync, pruning and self-heal.
+- `gitops/apps/karpenter.yaml` (chart 1.15.4) and `gitops/apps/keda.yaml` (chart 2.21.1) install the two scalers. `gitops/apps/worker-nodes.yaml` deploys the NodePool and EC2NodeClass in `gitops/workloads/worker-nodes/`.
+- Argo CD ignores fields the controllers write at runtime: the CA bundles in KEDA's APIService and webhook, and the load balancer controller's webhook certificate, so those Applications compare only what Git sets.
+- `gitops/apps/media.yaml` deploys the Kustomize base in `gitops/workloads/media/`, with automated sync, pruning and self-heal. It ignores the worker's replica count, which KEDA owns.
 - Both images are pinned by digest in that base. A release is a commit that changes a digest.
 - No Helm release is kept in the cluster. Argo CD renders the chart itself and owns the objects.
 
-**Next:** each further controller (KEDA, Karpenter, Kyverno, ADOT) becomes one more file in `gitops/apps/`. Application images are promoted by a Git change after they are signed.
+**Next:** each further controller (Kyverno, ADOT) becomes one more file in `gitops/apps/`. Application images are promoted by a Git change after they are signed.
 
 ## Teardown order
 
@@ -209,7 +234,7 @@ Controller-created load balancers, Karpenter nodes, launch templates and EBS vol
 | Public IPv4 addresses on the load balancer, one per zone | $0.010 |
 | **Total** | **about $0.38** |
 
-The media pods run on the system nodes, so they add no hourly cost. The load balancer also bills LCU-hours by traffic, which stays small at lab volumes. NAT data processing ($0.045 per GB) and CloudWatch Logs ingestion ($0.50 per GB) come on top and depend on usage.
+The API, Karpenter and KEDA run on the system nodes, so they add no hourly cost. Workers run on Spot nodes that exist only while there is queued work, billed at the Spot price of whichever type Karpenter chose, plus their gp3 volumes. A FIS drill costs $0.10 per action-minute, so one 2-minute interruption is $0.20. The load balancer also bills LCU-hours by traffic, which stays small at lab volumes. NAT data processing ($0.045 per GB) and CloudWatch Logs ingestion ($0.50 per GB) come on top and depend on usage.
 
 While idle, the retained root costs about $1.70 per month: $1 for the KMS key, $0.50 for the Route 53 zone, $0.10 for the CloudWatch alarm, and under $0.10 for ECR image storage at $0.10 per GB-month, plus a few cents of S3 and DynamoDB storage. SQS, EventBridge and on-demand DynamoDB requests are charged per request, so they cost nothing while idle. A $50 monthly AWS Budgets alert watches the account.
 
@@ -234,4 +259,9 @@ Cost reporting uses a CUR 2.0 export with hourly granularity, resource IDs and E
 | Form limit | 25 slot items per owner, written in a transaction with the record | Counting `PENDING` records | A count can race; a conditional write on a fixed slot cannot |
 | Type check | First bytes of the file, then the decoder that loaded it | The uploaded content type | The client controls the content type |
 | Image decoders | Every libvips loader blocked except JPEG, PNG and WebP | `VIPS_BLOCK_UNTRUSTED` alone | That switch left GIF, TIFF, HEIF and PPM enabled |
+| Worker capacity | Spot nodes from Karpenter, scaled from zero by KEDA | A fixed On-Demand node group, or Cluster Autoscaler | Workers are idle most of the time and every job is safe to retry, which suits Spot. Karpenter picks an instance type per launch instead of scaling a fixed group. |
+| Worker scaling signal | SQS queue depth, including in-flight messages | CPU-based HPA | CPU says nothing about waiting work, and an HPA cannot scale to zero. Counting in-flight messages stops KEDA removing a worker mid-job. |
+| Interruption handling | No `karpenter.sh/do-not-disrupt` on workers, 90 s grace period | Protecting busy pods from disruption | Karpenter honours `do-not-disrupt` during an interruption drain, so the busy node kept taking jobs until EC2 reclaimed it. The worker already finishes or hands back its job on `SIGTERM`. |
+| Worker replica count | Created at 0, ignored by Argo CD | Leaving `replicas` unset | Unset means 1, so every bootstrap launched a Spot node for no work, and a sync could reset what KEDA set |
+| Spot node instance profile | Made by Terraform | Created by Karpenter | The controller then needs no IAM write permissions, and `terraform destroy` removes the profile |
 | Malware scanner | clamd as a native sidecar with signatures baked into the image | A shared clamd service, or downloading signatures at start | The scanner is ready about 10 s after start with no network call, and the image digest records exactly which signatures scanned a file |

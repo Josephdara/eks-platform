@@ -1,6 +1,6 @@
 # eks-platform
 
-I built a rebuildable EKS platform on AWS with Terraform and Argo CD, and it runs an event-driven media pipeline. One command creates the network, the cluster and everything Argo CD manages from Git. Another tears it all down and proves nothing was left behind. Users sign in with Amazon Cognito and reach the API over HTTPS through an Application Load Balancer. Uploads go straight to S3, EventBridge routes each one to an SQS queue, and a worker scans it with ClamAV, makes a thumbnail or video poster, and records the result in DynamoDB. Interrupted work is recovered through leases, a dead-letter queue and a reconciler, and I tested each recovery path on the running cluster.
+I built a rebuildable EKS platform on AWS with Terraform and Argo CD, and it runs an event-driven media pipeline. One command creates the network, the cluster and everything Argo CD manages from Git. Another tears it all down and proves nothing was left behind. Users sign in with Amazon Cognito and reach the API over HTTPS through an Application Load Balancer. Uploads go straight to S3, EventBridge routes each one to an SQS queue, and a worker scans it with ClamAV, makes a thumbnail or video poster, and records the result in DynamoDB. Workers run on Spot instances: KEDA scales them from zero on queue depth, and Karpenter launches a node only when a worker needs one, then removes it once the queue is empty. Interrupted work is recovered through leases, a dead-letter queue and a reconciler, and I tested each recovery path on the running cluster, including a real Spot interruption.
 
 If you want to run it yourself, start with the [runbook](docs/RUNBOOK.md).
 
@@ -14,13 +14,47 @@ If you want to run it yourself, start with the [runbook](docs/RUNBOOK.md).
 | ...of which Terraform, until both nodes were `Ready` | 806 s |
 | ...of which installing Argo CD and syncing its Applications, including the media workload | 92 s |
 | Rebuild from nothing with 6 Applications, adding the AWS Load Balancer Controller and ExternalDNS | **1,289 s**: 983 s Terraform, 306 s Argo CD |
+| Rebuild from nothing with 9 Applications, adding Karpenter, KEDA and the Spot NodePool | **987 s**: 881 s Terraform, 106 s Argo CD |
 | Bootstrap on a cluster that already existed | 79 s |
-| Disposable resources created and destroyed per cycle | 40 and 40 |
-| Latest teardown with the orphan check | Clean on all 14 resource checks |
-| Retained resources through each rebuild | 64, and `terraform plan` reports no changes |
+| Disposable resources created and destroyed per cycle | 57 and 57 |
+| Latest teardown with the orphan check | Clean on all 14 resource checks, no Spot instances, launch templates or instance profiles left |
+| Retained resources through each rebuild | 76, and `terraform plan` reports no changes |
 | Cost pipeline: CUR 2.0 export to Glue crawler to Athena | Working. The crawler built one 33-column table in 40 s, and both test queries succeeded, scanning 2,658 and 4,034 bytes. |
 
-The scripts don't record teardown time. Each teardown took about 10 minutes.
+The scripts don't record teardown time. Each teardown took about 10 minutes. The 9-Application rebuild finished sooner than the 6-Application one: Terraform took 102 s less and Argo CD 200 s less.
+
+### Scaling on Spot
+
+Every run started cold: no worker pods and no Spot nodes. Two test users uploaded real JPEG and MP4 files through the API, and a sampler recorded pods, nodes, queue depth and API health every 2 seconds.
+
+| Check | Result |
+|---|---|
+| Smoke run, 3 files | Scaled from 0 to 1 worker on one `c7i-flex.large` Spot node. All 3 `READY` with valid thumbnails, 62 s from upload to `READY`. Back to zero nodes 340 s after the start. |
+| Burst, 50 files from 2 users | Scaled from 0 to 10 workers on 3 Spot nodes (`c7i-flex.large`, `m7i.large`, `m7i.xlarge`), then back to 0. **50 of 50 `READY`**, every thumbnail a valid JPEG, 0 duplicates, 0 messages in the DLQ. |
+| ...upload to `READY` | p50 81.1 s, p95 85.7 s, max 85.9 s |
+| ...cold start | First worker pod created at 21.6 s, first Spot node at 44.6 s, `Ready` at 55.6 s, worker ready with clamd answering at 75.6 s, first asset `READY` at 76.6 s |
+| ...drain and scale-in | Queue empty at 114 s. Zero worker nodes at 347 s. |
+| API during the burst | 229 health probes, 0 failures, slowest 161 ms. The API runs on the On-Demand system nodes, apart from the Spot workers. |
+| Spot nodes | Encrypted 40 GiB gp3 volume, IMDSv2 required with a hop limit of 1, cost tags applied, pinned AL2023 AMI |
+
+Upload to `READY` in a cold run is mostly startup. A warm worker processes a file in a few seconds, as the pipeline table below shows.
+
+### Spot interruption drill
+
+AWS Fault Injection Service sent a real Spot interruption notice to one worker node during a 20-file burst. A drill switch held each job for 45 s, so the node was busy when the notice arrived.
+
+| Check | Result |
+|---|---|
+| Notice to node tainted | Under 0.1 s. Karpenter read the notice from its interruption queue and stopped new pods landing on the node. |
+| Notice to replacement node requested | **1.4 s** |
+| In-flight jobs | The 3 jobs on the node got `SIGTERM`, finished and published `READY` 25 to 27 s after the notice, well inside the 2-minute warning |
+| Replacement workers | Running 66 s after the notice, on a node in the other zone |
+| Assets | **20 of 20 `READY`**, valid thumbnails, 0 duplicates, 0 messages in the DLQ |
+| API during the drill | 360 health probes, 0 failures |
+
+Upload to `READY` in the drill runs (p50 258 s) is not comparable with the burst, because each job was held for 45 s on purpose and 4 workers shared 20 files.
+
+The experiment can only interrupt instances tagged with the worker NodePool. The IAM policy simulator confirmed its role is denied on an untagged instance, on an instance from another pool, and for `TerminateInstances`.
 
 ### Edge and sign-in
 
@@ -48,6 +82,8 @@ Each drill ran on the live cluster against real AWS services. Drill switches in 
 | Database writes denied | By hand: an IAM deny on the worker's DynamoDB writes, then two uploads | Each message failed its claim 5 times, 300 s apart, and reached the DLQ with the record still `PENDING`. With the deny removed, the reconciler set one asset `FAILED`, bound its upload version and removed its TTL. During a 120 s reconciler pause, a worker claimed the other asset: the claim was kept, and the reconciler reported `changed-meanwhile` and refused to give a `ready` verdict. A second run gave `ready`. After redrive both assets were `READY`. |
 | Teardown | Ran `down.sh` after the drills | 40 resources destroyed, clean on all 14 orphan checks, no DNS records left by ExternalDNS, the certificate kept, the `retained/` plan unchanged, every queue empty |
 
+These drills ran before the workers moved to Spot, with a 300 s grace period. The grace period is now 90 s, so shutdown fits inside the 2-minute Spot warning; the interruption drill above tested it.
+
 ### Media pipeline on the cluster
 
 | Check | Result |
@@ -73,26 +109,31 @@ Raw results are in my private evidence bucket. Each bootstrap file holds the run
 - `s3://eks-platform-evidence-<account-id>-us-east-1/bootstrap/bootstrap-20261214T181506Z.json` (rebuild from nothing with the load balancer controller and ExternalDNS)
 - `s3://eks-platform-evidence-<account-id>-us-east-1/phase2/phase2-checks-20261214T031316Z.json` (media pipeline checks and measurements)
 - `s3://eks-platform-evidence-<account-id>-us-east-1/phase3/` (edge, sign-in and recovery drills, one client file and one server-side note per drill)
+- `s3://eks-platform-evidence-<account-id>-us-east-1/bootstrap/bootstrap-20261215T033459Z.json` (rebuild from nothing with Karpenter and KEDA)
+- `s3://eks-platform-evidence-<account-id>-us-east-1/scaling/` (the smoke run and the 50-file burst: every upload, every asset's final record, the 2-second samples, the health probes and a summary)
+- `s3://eks-platform-evidence-<account-id>-us-east-1/drills/` (the Spot interruption runs, with the same files plus the FIS experiment record and the Karpenter log)
 - `s3://eks-platform-evidence-<account-id>-us-east-1/measurements/measurements-20261213T214311Z.json` (first clamd sizing and Pod Identity check)
 - `s3://eks-platform-evidence-<account-id>-us-east-1/cost/cur-by-service-and-project-2026-12-athena-252b468f-4b18-4c12-ac5d-4d748f120a30.csv` (cost by service and `project` tag)
 - `s3://eks-platform-evidence-<account-id>-us-east-1/cost/cur-line-item-types-2026-12-athena-dacff04d-f277-4ad4-ba1b-4200e0010173.csv` (usage and credit lines)
 
 ## What I built
 
-- **Three Terraform roots, split by lifetime.** `bootstrap/` holds the state bucket. `retained/` holds what survives between sessions: a KMS key, ECR repositories, a Route 53 zone, an evidence bucket, a CUR 2.0 cost export queried with Athena, the media pipeline's data layer, the Cognito user pools, the API's certificate and the workload roles. `platform/` holds the VPC, NAT gateway, EKS cluster, the load balancer's security group and Pod Identity associations, and is destroyed after every session.
+- **Three Terraform roots, split by lifetime.** `bootstrap/` holds the state bucket. `retained/` holds what survives between sessions: a KMS key, ECR repositories, a Route 53 zone, an evidence bucket, a CUR 2.0 cost export queried with Athena, the media pipeline's data layer, the Cognito user pools, the API's certificate, the workload roles, the Spot node role and the interruption experiment. `platform/` holds the VPC, NAT gateway, EKS cluster, the load balancer's security group, Pod Identity associations, and Karpenter's instance profile and interruption queue, and is destroyed after every session.
 - **Remote state** in S3 with native locking, versioning and encryption. The Terraform code holds no account IDs or bucket names.
 - **An EKS 1.37 cluster** on the standard support price, with access entries instead of the `aws-auth` ConfigMap, a public endpoint limited to one IP, IMDSv2 with a hop limit of 1 on every node, and pinned managed add-ons.
 - **GitOps from the first minute.** A script installs Argo CD once, and Argo CD then manages its own upgrades, every add-on and the media workload from `gitops/`. A release is a Git change to an image digest.
 - **A public edge with a narrow door.** The AWS Load Balancer Controller creates an internet-facing ALB for the API Ingress, using an ACM certificate validated through Route 53. ExternalDNS publishes the hostname and removes it when the Ingress goes. The ALB's security group comes from Terraform and admits only the admin address.
 - **Sign-in with Amazon Cognito.** Self-service sign-up is off and test users are created by an administrator. The API accepts only access tokens from one app client, checks the signature against the pool's published keys, and checks issuer, `token_use`, `client_id` and expiry. Every record and key is scoped to the token's `sub`, so another user's asset returns 404.
 - **An event-driven data layer** that outlives the cluster: an S3 bucket encrypted with the KMS key, a DynamoDB table, an EventBridge rule, an SQS work queue, and dead-letter queues for both the work and the event delivery, with an alarm on failed deliveries.
-- **Recovery for interrupted work.** A claim is one conditional DynamoDB write that sets a 90 s lease. Heartbeats renew it, a lost lease lets another worker take over, and a stale worker cannot publish. A worker finishes its job on `SIGTERM` within a 300 s grace period. After 5 failed receives a message lands in the DLQ, and a reconciler marks the asset `FAILED` only where it can prove retries are exhausted, before an operator redrives.
+- **Workers on Spot, scaled from zero.** KEDA reads the work queue's depth with its own read-only role and runs one worker per 5 messages, up to 24, and none when the queue is empty. Karpenter launches Spot nodes from c, m and r instance types of generation 6 or newer, capped at 16 vCPUs, behind a taint only workers tolerate. It reads Spot interruption, rebalance, health and state-change events from an SQS queue, drains a node as soon as its notice arrives, and removes empty nodes after 60 s.
+- **Recovery for interrupted work.** A claim is one conditional DynamoDB write that sets a 90 s lease. Heartbeats renew it, a lost lease lets another worker take over, and a stale worker cannot publish. A worker finishes its job on `SIGTERM` within a 90 s grace period, inside the 2-minute Spot warning, or hands the message back at 60 s. After 5 failed receives a message lands in the DLQ, and a reconciler marks the asset `FAILED` only where it can prove retries are exhausted, before an operator redrives.
 - **Least-privilege workload identity.** Each pod gets its own IAM role through EKS Pod Identity. The roles trust only their own service account in this cluster. S3 permissions are split by prefix, the reconciler cannot delete or redrive messages, and ExternalDNS may only change address and TXT records in one zone.
 - **Hardened containers.** Both images are built from digest-pinned bases with hash-locked dependencies, run as a non-root user with a read-only root filesystem, and pass smoke tests before they are pushed. ClamAV runs beside the worker as a native sidecar.
-- **Ordered teardown and an orphan check** that deletes the Ingress first and waits for the load balancer, its target groups, security groups and DNS records to go, then looks for leftover instances, load balancers, target groups, network interfaces, security groups, volumes, launch templates, instance profiles, NAT gateways, Elastic IPs, VPCs, log groups and DNS records.
+- **A repeatable load test and fault injection.** `scripts/burst.py` uploads a mix of images and videos as two users, records the cluster every 2 seconds and writes a summary. An AWS FIS experiment template sends a real Spot interruption to one worker node, and its role can touch nothing else.
+- **Ordered teardown and an orphan check** that deletes the Ingress first and waits for the load balancer, its target groups, security groups and DNS records to go, removes Karpenter's NodePools and waits for their nodes, then looks for leftover instances, load balancers, target groups, network interfaces, security groups, volumes, launch templates, instance profiles, NAT gateways, Elastic IPs, VPCs, log groups and DNS records.
 - **Cost controls:** a $50 budget alert created before anything else, short log retention, ECR lifecycle rules, S3 lifecycle rules that expire each upload a day after the worker finishes with it, an Athena scan limit, cost allocation tags, and EKS split cost allocation that divides each node's cost across its pods by their resource requests.
 
-The running platform costs about $0.38 per hour at list prices, of which the load balancer and its public IPv4 addresses add about $0.03. The media workload runs on the existing nodes, so it adds nothing to that. While the platform is down, the retained resources cost about $1.70 per month.
+The running platform costs about $0.38 per hour at list prices, of which the load balancer and its public IPv4 addresses add about $0.03. The API runs on the existing nodes. Workers add Spot node hours only while there is queued work: in the 50-file burst, the last Spot node was gone 347 s after the first upload. While the platform is down, the retained resources cost about $1.70 per month.
 
 ## Problems I diagnosed and solved
 
@@ -112,6 +153,14 @@ The running platform costs about $0.38 per hour at list prices, of which the loa
 
 **One availability zone had none of the node types.** `use1-az3` offers none of the m7i, m6i or t3 large instance types. Subnets are now pinned by zone ID to `use1-az1` and `use1-az2`, which also avoids the trap that zone names map to different physical zones in every account.
 
+**Karpenter could not launch Spot instances.** The first worker node failed with `AuthFailure.ServiceLinkedRoleCreationNotPermitted`. EC2 creates the `AWSServiceRoleForEC2Spot` service-linked role by itself only when Spot is requested from the console, and this account had never done that. Terraform in `retained/` now creates the role, and the next launch succeeded. A fresh account gets it with the rest of the retained resources, and the runbook covers the error.
+
+**A Spot interruption did not drain the busy node.** In the first interruption drill, Karpenter tainted the node within a second of the notice but did not evict the worker, which kept taking new jobs until EC2 reclaimed the instance. The replacement node was requested 2 min 19 s after the notice. The cause was the `karpenter.sh/do-not-disrupt` annotation on the worker pods: Karpenter respects it while draining, and the NodePool sets no `terminationGracePeriod` to override it. I removed the annotation, because the worker already finishes or hands back its job on `SIGTERM` and consolidation only removes nodes that are empty or underused. The repeat drill drained the node at once and requested the replacement 1.4 s after the notice.
+
+**Every bootstrap briefly launched a Spot node.** Argo CD created the worker Deployment with the default of 1 replica before KEDA took over, so Karpenter started a node for a worker that had no work. The Deployment is now created at 0 replicas, and the media Application ignores the replica count, so a sync never resets what KEDA set. After the change synced to the running cluster, the worker stayed at zero.
+
+**The load test could not reach the API from my laptop.** The python.org build of Python on macOS ships without system certificates, so every HTTPS call failed with `CERTIFICATE_VERIFY_FAILED`. The runbook's commands now set `SSL_CERT_FILE`, and the troubleshooting section names the error.
+
 **Cost allocation tags were inactive.** The `project`, `env` and `repo` tags were on resources but not active for billing, so cost reports could not group by them. Terraform now activates them, so a fresh account gets them automatically.
 
 **Free Tier credits hid the real cost.** My first Athena query showed EC2, EKS, KMS, S3 and VPC usage cancelled out by untagged negative lines. Grouping by line item type showed they were `Credit` lines labelled AWS Free Tier, matching each service's usage to the cent. Cost reports now use `Usage` line items only, so they show what the platform costs without credits, and list credits separately. That keeps figures like cost per 1,000 assets honest after the credits run out.
@@ -126,8 +175,8 @@ The running platform costs about $0.38 per hour at list prices, of which the loa
 | `bootstrap/`, `retained/`, `platform/` | Terraform roots |
 | `app/api/`, `app/worker/` | The media API, the worker and reconciler, with their Dockerfiles and locked dependencies |
 | `gitops/` | Argo CD bootstrap, Applications and the media workload manifests |
-| `scripts/` | `up.sh`, `down.sh`, `check-orphans.sh`, and the two image build scripts |
+| `scripts/` | `up.sh`, `down.sh`, `check-orphans.sh`, the two image build scripts, and `burst.py` for load tests |
 
 ## Scope
 
-This covers the infrastructure, cluster, GitOps bootstrap, teardown, cost reporting, the edge and sign-in, and the media pipeline with its recovery paths. KEDA and Karpenter scaling, signed releases, observability, per-pod cost figures, a fallback when one zone lacks node capacity, cleanup of outputs from attempts that never published, and Argo CD settings for the load balancer controller's webhook certificate come next. The drill notes record what each drill could not observe directly. Full results are in the files listed above.
+This covers the infrastructure, cluster, GitOps bootstrap, teardown, cost reporting, the edge and sign-in, the media pipeline with its recovery paths, and Spot scaling with KEDA and Karpenter. Measured but not yet addressed: the 50-file burst placed every Spot node in one zone, a cold start takes about 76 s to the first `READY` asset, and the stale-attempt drill's step of running 2 worker replicas needs reworking now that KEDA sets the count. Signed releases, observability, per-pod cost figures, a fallback when one zone lacks node capacity, and cleanup of outputs from attempts that never published come next. The drill notes record what each drill could not observe directly. Full results are in the files listed above.

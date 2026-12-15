@@ -11,14 +11,15 @@ This guide explains every part of the repository: what it does, how I configured
 | `platform/` | Terraform for the disposable network and EKS cluster |
 | `gitops/bootstrap/` | The Argo CD values file and the root Application, applied once by `up.sh` |
 | `gitops/apps/` | One Argo CD Application per component. Argo CD manages everything here. |
-| `gitops/workloads/media/` | The Kustomize base for the media API and worker |
+| `gitops/workloads/media/` | The Kustomize base for the media API and worker, and the worker's KEDA scaler |
+| `gitops/workloads/worker-nodes/` | Karpenter's NodePool and EC2NodeClass for Spot worker nodes |
 | `app/api/` | The media API: Python, FastAPI, its Dockerfile and locked dependencies |
 | `app/worker/` | The media worker and the DLQ reconciler: Python, libvips, ffmpeg and ClamAV in one image |
-| `scripts/` | `up.sh` starts a session, `down.sh` ends it, `check-orphans.sh` looks for leftovers, and `build-api-image.sh` and `build-worker-image.sh` build, test and push the images |
+| `scripts/` | `up.sh` starts a session, `down.sh` ends it, `check-orphans.sh` looks for leftovers, `build-api-image.sh` and `build-worker-image.sh` build, test and push the images, and `burst.py` runs load tests |
 
 ## Why a disposable lab
 
-The cluster costs about $0.35 per hour while it runs, which is roughly $250 for a month left on. Most of that is the EKS control plane, two nodes and the NAT gateway, none of which do anything useful when nobody is working. So the expensive part is built at the start of a session and destroyed at the end.
+The cluster costs about $0.38 per hour while it runs, which is roughly $277 for a month left on, before any Spot worker hours. Most of that is the EKS control plane, two nodes and the NAT gateway, none of which do anything useful when nobody is working. So the expensive part is built at the start of a session and destroyed at the end.
 
 What makes that safe is the split between roots. Everything that holds data or identity (state, encryption key, image repositories, DNS zone, evidence, cost data) lives in roots that `down.sh` never touches. A full rebuild then only has to recreate compute, networking and the edge, and it proves the whole platform can come back from code. Mine took 15 to 22 minutes from approving the plan to every application being healthy, depending on how many add-ons Argo CD had to sync.
 
@@ -60,7 +61,9 @@ Inside the cluster, access uses **EKS access entries** in `API` mode. The cluste
 | Asset bucket, DynamoDB table, SQS queues, EventBridge rule and alarm | See [The media data path](#the-media-data-path-retainedassetstf-eventstf-recordstf) | Asset records, uploads and queued work survive a cluster rebuild |
 | Cognito user pools | A main pool for users and a second pool that only exists to test that its tokens are refused | See [Sign-in](#sign-in-retainedauthtf) |
 | ACM certificate for `api.eks.josephdara.com` | DNS-validated through the zone, `create_before_destroy` | Issued once and kept, so a rebuild never waits for validation |
-| Five IAM roles for pods | Trusted by EKS Pod Identity for one service account each | See [Workload identity](#workload-identity-retainedworkload-identitytf-platformworkload-identitytf) |
+| Seven IAM roles for pods | Trusted by EKS Pod Identity for one service account each | See [Workload identity](#workload-identity-retainedworkload-identitytf-platformworkload-identitytf) |
+| Karpenter node role and the EC2 Spot service-linked role | The role Spot nodes run as, and the role EC2 needs before it accepts Spot requests made through the API | See [Spot workers](#spot-workers-gitopsappskarpenteryaml-kedayaml-gitopsworkloadsworker-nodes) |
+| FIS role and experiment template | Interrupts one Spot worker node on demand | See [The Spot interruption drill](#the-spot-interruption-drill-retainedfistf) |
 
 The account-wide budget alert is not in Terraform. I created it in the console before anything else, so it was watching from the first resource.
 
@@ -100,6 +103,8 @@ The permissions follow what each pod does:
 - **Reconciler:** receive, change visibility and read attributes on the work DLQ; `GetObjectVersion` under `incoming/` to confirm an upload version exists; and `GetItem` and `UpdateItem` on the table. It cannot delete, send or move messages, so a redrive always needs an operator.
 - **AWS Load Balancer Controller:** the IAM policy published with chart 3.7.1, kept as a file in `retained/policies/` so a chart upgrade is a reviewed policy change too.
 - **ExternalDNS:** list hosted zones, list and change records in this zone only, and only `CREATE`, `UPSERT` and `DELETE` on `A`, `AAAA` and `TXT` records. It cannot touch the certificate validation record or the NS records.
+- **Karpenter:** the controller policy published with Karpenter 1.15.4, with its statement IDs unchanged so a diff against the next release is easy to read. Launches, tagging and deletion are scoped to resources tagged for this cluster. Two parts are left out: instance-profile writes, because Terraform makes the profile, and `ec2:RebootInstances`, because node repair is off.
+- **KEDA operator:** `sqs:GetQueueAttributes` on the work queue, and nothing else. It needs the queue's depth, not its messages.
 
 The API and worker get `kms:Decrypt` and `kms:GenerateDataKey` only through S3 and only for the asset bucket's encryption context. With Bucket Keys, that context is the bucket ARN rather than the object's, so KMS cannot separate the prefixes. The S3 statements do that. On the cluster, the worker's role was refused when it tried to write to `incoming/`.
 
@@ -141,7 +146,7 @@ Every message is sorted on receipt by the asset's record, as the table in [archi
 - **Heartbeats.** Every 30 s the worker extends its lease and keeps the message hidden until 30 s after the lease ends. If the worker dies, the message reappears only once another worker may claim.
 - **Publishing is conditional.** Outputs go under the attempt's own prefix, and `READY` is written only if the record still names this attempt and its lease is live. A worker that lost its lease logs `lost its lease and did not publish`, and its outputs are never referenced.
 - **Duplicates.** S3 can deliver an event twice, and each copy is its own SQS message. A copy whose ID differs from the recorded message is deleted while the lease is live, because the recorded message drives any retry.
-- **Shutdown.** The pod has a 300 s grace period. On `SIGTERM` the worker stops polling and finishes its job. At 270 s, if the job is still running, it clears the lease and makes the message visible so another worker starts at once.
+- **Shutdown.** The pod has a 90 s grace period. On `SIGTERM` the worker stops polling and finishes its job. At 60 s, if the job is still running, it clears the lease and makes the message visible so another worker starts at once. 90 s fits inside the 2-minute warning a Spot instance gets before EC2 reclaims it. `SHUTDOWN_GRACE_SECONDS` in the worker's environment must match the pod's grace period, and the worker refuses to start if it is 30 s or less.
 - **Retries and the DLQ.** A transient error, such as clamd being down, releases the lease and hides the message for `min(30 * 2^(n-1), 300)` seconds. After 5 receives SQS moves the message to the work DLQ.
 
 ### The reconciler: `media_worker.reconcile`
@@ -185,7 +190,9 @@ A Kustomize base with the namespace, both Deployments, their service accounts an
 - **ClamAV as a native sidecar.** clamd is an init container with `restartPolicy: Always`. Kubernetes starts it first, waits for its startup probe (`clamdscan --ping`, up to 3 minutes), then starts the worker, and on shutdown stops it after the worker, so a scan in progress can finish. The two containers share the clamd socket and the scan folder through `emptyDir` volumes with size limits.
 - **Sized from measurements.** clamd requests and is limited to 1,600 MiB: the measured peak of 1,245 MiB, from scanning a 40-megapixel PNG, plus 25 percent. The worker requests 512 MiB and is limited to 1 GiB, against a measured peak of 208 MiB. The API requests 128 MiB and is limited to 256 MiB, against a measured peak of 68 MiB.
 - **Ephemeral storage.** Each container requests and is limited in ephemeral storage. The worker gets up to 1.5 GiB for ffmpeg's temporary files, so a large video cannot fill the node's disk.
-- **Rollouts.** The worker uses the `Recreate` strategy, so two clamd copies never run at once, and a 300 s grace period, longer than the slowest job.
+- **Rollouts.** The worker uses a rolling update with `maxUnavailable: 0`, so new pods start before old ones stop, and a 90 s grace period. Each pod has its own clamd, and on Spot nodes Karpenter adds capacity for the extra pods.
+- **Placement.** The worker selects the `workload: media-worker` node label and tolerates the matching taint, so it runs only on Spot nodes from the `workers` NodePool. The API and the reconciler stay on the system nodes.
+- **Replica count.** The worker Deployment is created at 0 replicas, and KEDA sets the count after that. The media Application ignores `/spec/replicas` with `RespectIgnoreDifferences`, so a sync never resets it. Leaving the field unset would mean 1 replica, and a Spot node, at every bootstrap.
 - **Ingress.** One Ingress for the API host, described in [The edge](#the-edge-gitopsappsaws-load-balancer-controlleryaml-external-dnsyaml-platformedgetf).
 - **Reconciler.** A CronJob with `suspend: true` and no retries, running the worker image with its own service account.
 
@@ -210,6 +217,41 @@ The VPC is `10.40.0.0/16` with a public and a private subnet in each of two zone
 - **Add-on order matters.** The CNI, kube-proxy and the Pod Identity agent are DaemonSets, and nodes only become Ready once the CNI is running, so they go in before the node group. CoreDNS is a Deployment and needs nodes, so it goes in after.
 - **System node group:** two `m6i.large` On-Demand nodes on Amazon Linux 2023, fixed at two. A custom launch template requires IMDSv2 with a hop limit of 1, so pods cannot reach the node's instance credentials, and gives each node an encrypted 20 GiB gp3 root volume.
 - **Tags on nodes.** The provider's `default_tags` do not reach instances that a managed node group launches. The launch template copies them onto instances, volumes and network interfaces so cost reports can see them.
+
+## Spot workers: `gitops/apps/karpenter.yaml`, `keda.yaml`, `gitops/workloads/worker-nodes/`
+
+Workers sit idle most of the time and every job is safe to retry, so they run on Spot instances that exist only while there is work. Two controllers share the job: KEDA decides how many worker pods to run, and Karpenter launches nodes for pods that have nowhere to go.
+
+**KEDA** (chart 2.21.1) watches the work queue through the ScaledObject in `gitops/workloads/media/scaling.yaml`.
+
+- **One worker per 5 messages, from 0 to 24.** Visible and in-flight messages both count, so a worker in the middle of a job is not scaled away.
+- **Checked every 10 s, scale to zero after 120 s** with an empty queue.
+- **Its own identity.** The TriggerAuthentication uses the operator's Pod Identity role (`identityOwner: keda`), which may only read the queue's attributes. The worker's role is never borrowed.
+- **Fields KEDA writes itself.** The operator generates its own certificates and writes the CA into its APIService and admission webhook. The Application ignores those fields so it does not fight the operator.
+
+**Karpenter** (chart 1.15.4) runs two replicas on the system nodes, never on the nodes it manages.
+
+- **NodePool `workers`.** Spot only, amd64, instance categories c, m and r of generation 6 or newer, sizes large to 2xlarge. That is many Spot pools to choose from, and Karpenter picks the cheapest that fits the pending pods. The cap is 16 vCPUs, half my 32-vCPU Spot quota, so replacements still fit during an interruption.
+- **Taint.** Nodes carry `workload=media-worker:NoSchedule`, and only the worker tolerates it, so controllers and the API never land on Spot.
+- **Consolidation.** `WhenEmptyOrUnderutilized` after 60 s. Empty nodes can all go at once; underused or drifted nodes go one at a time, and unhealthy nodes are not replaced automatically.
+- **EC2NodeClass `workers`.** The AMI is pinned (`al2023@v20261210`), so a new AMI is a reviewed Git change. Nodes get the same IMDSv2 hop limit of 1 as the system nodes, an encrypted 40 GiB gp3 volume and the cost tags, which Terraform's default tags cannot reach. Subnets and the security group are found by `karpenter.sh/discovery` tags, which `platform/` sets.
+- **Node identity.** The node role lives in `retained/`. `platform/` wraps it in an instance profile and gives it an `EC2_LINUX` access entry, so the controller needs no IAM write permissions and `terraform destroy` removes the profile.
+- **Interruption queue.** `platform/karpenter.tf` creates an SQS queue and five EventBridge rules from Karpenter's published template: Spot interruption warnings, rebalance recommendations, AWS Health events, instance state changes and capacity reservation warnings. When a notice arrives, Karpenter taints the node, starts draining it and requests a replacement.
+
+**No `do-not-disrupt` on workers.** Karpenter honours that annotation while draining for an interruption unless the NodePool sets a `terminationGracePeriod`. With it, a busy node kept taking jobs until EC2 reclaimed it, and the replacement was requested more than 2 minutes late. Without it, the node drains at once, and the worker's own shutdown handling finishes or hands back the job.
+
+**The Spot service-linked role.** EC2 needs `AWSServiceRoleForEC2Spot` before it accepts a Spot request, but creates it on its own only for requests made in the console. Karpenter uses the API, so `retained/karpenter.tf` creates the role. Without it, every launch fails with `AuthFailure.ServiceLinkedRoleCreationNotPermitted`.
+
+## The Spot interruption drill: `retained/fis.tf`
+
+An AWS Fault Injection Service experiment template sends a real Spot interruption notice to one worker node, with the 2-minute warning, so the drain and the worker's shutdown can be tested without waiting for AWS to reclaim capacity.
+
+- **Target.** One running Spot instance tagged with the `workers` NodePool and this cluster. If none is running, the experiment fails instead of doing nothing.
+- **Its role.** Trusted only by FIS experiments in this account and Region. It may call `ec2:SendSpotInstanceInterruptions` only on instances tagged with the `workers` NodePool, plus `ec2:DescribeInstances` to find them. The IAM policy simulator confirmed it is denied on any other instance and for `TerminateInstances`.
+- **Kept in `retained/`.** The template does not depend on the cluster, so it survives rebuilds and its ID stays the same. `terraform output fis_experiment_template_id` prints it.
+- **Cost.** $0.10 per action-minute, so one run is $0.20.
+
+The `TEST_EXTRA_JOB_SECONDS` drill switch holds each job longer, so the node is busy when the notice arrives. The [runbook](RUNBOOK.md#run-the-spot-interruption-drill) has the steps.
 
 ## The edge: `gitops/apps/aws-load-balancer-controller.yaml`, `external-dns.yaml`, `platform/edge.tf`
 
@@ -249,7 +291,7 @@ Argo CD runs the app of apps pattern. `up.sh` applies one root Application, whic
 
 The values file turns off Dex (no SSO) and notifications, keeps the Argo CD server internal, and sets CPU and memory requests on every component. EKS split cost allocation only counts pods that have requests.
 
-`metrics-server` gives `kubectl top`. The AWS Load Balancer Controller and ExternalDNS are the two other add-ons, each one Application file. The media containers were sized from cgroup peak memory instead, because `kubectl top` shows current use, not the peak.
+`metrics-server` gives `kubectl top`. The AWS Load Balancer Controller, ExternalDNS, Karpenter and KEDA are the other add-ons, each one Application file, and `worker-nodes` deploys the NodePool and EC2NodeClass. The media containers were sized from cgroup peak memory instead, because `kubectl top` shows current use, not the peak.
 
 ### Why `up.sh` does not use `helm install`
 
@@ -266,9 +308,11 @@ I also kept cluster installs out of Terraform. Configuring Terraform's Kubernete
 4. Waits until every Application in `gitops/apps/` is `Synced` and `Healthy`.
 5. Writes a results file with timings, the Kubernetes version, the Git revision and each Application's status, and uploads it to the evidence bucket.
 
-**`down.sh`** follows the teardown order in [architecture.md](../architecture.md#teardown-order). The load balancer, its target groups and security groups are not in Terraform state, so the script deletes the Ingress while the controller still runs and waits up to 10 minutes for them to go, then waits for ExternalDNS to remove its records. Only then does `terraform destroy` run, so it never trips over a security group the controller still uses. Steps for things that do not exist yet, such as volumes or Karpenter nodes, are skipped. Terraform still asks for your `yes`.
+**`down.sh`** follows the teardown order in [architecture.md](../architecture.md#teardown-order). The load balancer, its target groups and security groups are not in Terraform state, so the script deletes the Ingress while the controller still runs and waits up to 10 minutes for them to go, then waits for ExternalDNS to remove its records. Only then does `terraform destroy` run, so it never trips over a security group the controller still uses. It then deletes Karpenter's NodePools, waits for their Spot nodes to go and deletes the EC2NodeClass while the controller still runs, so no instance or launch template is left outside Terraform. Steps for things that do not exist, such as volumes, are skipped. Terraform still asks for your `yes`.
 
 **`build-api-image.sh` and `build-worker-image.sh`** build an image, run its smoke tests, ask before pushing to ECR, and print the digest to put in `gitops/workloads/media/kustomization.yaml`. See [Images](#images-appdockerfile-and-the-build-scripts).
+
+**`burst.py`** is a load test client using only Python's standard library. `fixtures` makes test images and videos with ffmpeg in the worker image. `run` reads one access token per test user from environment variables, never writing or printing them, asks the API for upload forms (waiting when the 25-form limit answers `429`), uploads to S3, waits for every asset to finish, and records the cluster every 2 seconds until the workers are back to zero. `--verify` downloads each derivative and checks it is a JPEG. `record` samples the cluster without uploading. `summarize` writes `summary.json` with the cold-start timeline, peak pods and nodes, upload-to-`READY` percentiles, duplicates, DLQ depth and API health probes. Each run's folder goes to the evidence bucket.
 
 **`check-orphans.sh`** is read-only. It looks for 14 kinds of resource still tied to the cluster, by cluster tags or by the `project` tag: the cluster itself, instances, load balancers, target groups, network interfaces, security groups, EBS volumes, launch templates, instance profiles, NAT gateways, Elastic IPs, VPCs, the EKS log group, and `A`, `AAAA` or `TXT` records in the zone, which only ExternalDNS writes. It exits with an error if it finds any.
 
@@ -287,6 +331,9 @@ I also kept cluster installs out of Terraform. Configuring Terraform's Kubernete
 - [GuardDuty Malware Protection for S3](https://docs.aws.amazon.com/guardduty/latest/ug/gdu-malware-protection-s3.html): a managed scanner for new S3 objects, instead of running ClamAV.
 - [Using Lambda with S3](https://docs.aws.amazon.com/lambda/latest/dg/with-s3.html): processing uploads with functions instead of pods.
 - [KEDA AWS SQS scaler](https://keda.sh/docs/latest/scalers/aws-sqs/): scales workers on queue depth, down to zero.
+- [Karpenter disruption](https://karpenter.sh/docs/concepts/disruption/): consolidation, interruption handling, `do-not-disrupt` and `terminationGracePeriod`, the settings behind the worker's drain behaviour.
+- [EC2 Spot best practices](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-best-practices.html): why spreading across many instance types matters.
+- [AWS FIS Spot interruption action](https://docs.aws.amazon.com/fis/latest/userguide/fis-actions-reference.html): the action the drill uses. Its other EC2 and EKS actions can stop instances or terminate nodes instead.
 - [Kubernetes sidecar containers](https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/): how native sidecars start before and stop after the main container.
 - [AWS Load Balancer Controller](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/) and the [Gateway API](https://gateway-api.sigs.k8s.io/): Ingress is the older and simpler Kubernetes routing API. The Gateway API splits the load balancer and its routes between teams.
 - [ExternalDNS](https://kubernetes-sigs.github.io/external-dns/latest/): the controller used here. The other route is writing records in Terraform, which needs the load balancer's name before it exists.
