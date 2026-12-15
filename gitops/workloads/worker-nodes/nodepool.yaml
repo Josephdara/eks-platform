@@ -12,6 +12,10 @@ spec:
         group: karpenter.k8s.aws
         kind: EC2NodeClass
         name: workers
+      # Caps every drain at 90 s, overriding the workers' do-not-disrupt annotation.
+      # It equals the worker's grace period, so its pods are deleted as the drain
+      # starts and finish inside the 2-minute Spot warning.
+      terminationGracePeriod: 90s
       # Only pods that tolerate this taint, the media workers, land here.
       taints:
         - key: workload

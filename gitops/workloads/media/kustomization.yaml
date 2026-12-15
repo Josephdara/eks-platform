@@ -31,7 +31,7 @@ configMapGenerator:
       - HEARTBEAT_SECONDS=30
       - MAX_BACKOFF_SECONDS=300
       - TEST_PAUSE_FIRST_ATTEMPT_SECONDS=0
-      - TEST_EXTRA_JOB_SECONDS=0
+      - TEST_EXTRA_JOB_SECONDS=120
       - TEST_SCANNER_UNAVAILABLE=false
   - name: reconciler
     literals:

@@ -26,6 +26,10 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: worker
+      # Consolidation skips nodes with busy workers. An interruption drain is still
+      # bounded by the NodePool's terminationGracePeriod, which gets this pod its SIGTERM at once.
+      annotations:
+        karpenter.sh/do-not-disrupt: "true"
     spec:
       serviceAccountName: worker
       # Workers run only on the Spot node pool.
