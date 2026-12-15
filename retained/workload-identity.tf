@@ -10,6 +10,7 @@ locals {
     aws-load-balancer-controller = { namespace = "kube-system", service_account = "aws-load-balancer-controller" }
     external-dns                 = { namespace = "kube-system", service_account = "external-dns" }
     karpenter                    = { namespace = "kube-system", service_account = "karpenter" }
+    keda-operator                = { namespace = "keda", service_account = "keda-operator" }
   }
 }
 
@@ -200,6 +201,16 @@ data "aws_iam_policy_document" "external_dns" {
   }
 }
 
+# KEDA's SQS scaler reads only the visible and in-flight message counts.
+data "aws_iam_policy_document" "keda_operator" {
+  statement {
+    sid       = "ReadWorkQueueDepth"
+    effect    = "Allow"
+    actions   = ["sqs:GetQueueAttributes"]
+    resources = [aws_sqs_queue.work.arn]
+  }
+}
+
 resource "aws_iam_role_policy" "api" {
   name   = "access"
   role   = aws_iam_role.workload["api"].id
@@ -230,4 +241,10 @@ resource "aws_iam_role_policy" "external_dns" {
   name   = "access"
   role   = aws_iam_role.workload["external-dns"].id
   policy = data.aws_iam_policy_document.external_dns.json
+}
+
+resource "aws_iam_role_policy" "keda_operator" {
+  name   = "access"
+  role   = aws_iam_role.workload["keda-operator"].id
+  policy = data.aws_iam_policy_document.keda_operator.json
 }
