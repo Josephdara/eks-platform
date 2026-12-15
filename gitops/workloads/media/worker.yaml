@@ -10,7 +10,9 @@ metadata:
   labels:
     app.kubernetes.io/name: worker
 spec:
-  # No replicas field: KEDA's HPA owns the count (scaling.yaml).
+  # Created at zero so no Spot node starts at bootstrap. KEDA's HPA owns the count
+  # after that (scaling.yaml), and the media Application ignores this field.
+  replicas: 0
   # Karpenter adds Spot capacity for new pods, so a release never stops every worker at once.
   strategy:
     type: RollingUpdate

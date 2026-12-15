@@ -13,10 +13,19 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: media
+  # KEDA sets the worker's replica count; a sync must never reset it.
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: worker
+      jsonPointers:
+        - /spec/replicas
   syncPolicy:
     automated:
       prune: true
       selfHeal: true
+    syncOptions:
+      - RespectIgnoreDifferences=true
     # The first sync can reach the load balancer controller's webhook before it is ready.
     retry:
       limit: 5
