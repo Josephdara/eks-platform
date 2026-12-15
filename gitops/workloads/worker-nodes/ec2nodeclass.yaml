@@ -1,0 +1,34 @@
+apiVersion: karpenter.k8s.aws/v1
+kind: EC2NodeClass
+metadata:
+  name: workers
+spec:
+  # Pinned: a new AMI is a Git change, and Karpenter replaces drifted nodes within the budget.
+  amiSelectorTerms:
+    - alias: al2023@v20261210
+  # Made by Terraform in the platform root, so the controller needs no instance-profile writes.
+  instanceProfile: eks-platform-karpenter-node
+  subnetSelectorTerms:
+    - tags:
+        karpenter.sh/discovery: eks-platform
+  securityGroupSelectorTerms:
+    - tags:
+        karpenter.sh/discovery: eks-platform
+  # Hop limit 1 keeps pods (one network hop away) from reading node credentials.
+  metadataOptions:
+    httpEndpoint: enabled
+    httpTokens: required
+    httpPutResponseHopLimit: 1
+  # Room for several workers' scratch space plus the worker image.
+  blockDeviceMappings:
+    - deviceName: /dev/xvda
+      ebs:
+        volumeSize: 40Gi
+        volumeType: gp3
+        encrypted: true
+        deleteOnTermination: true
+  # Terraform's default tags do not reach instances Karpenter launches.
+  tags:
+    project: eks-platform
+    env: lab
+    repo: eks-platform

@@ -1,0 +1,27 @@
+# The Spot node pool for media workers, run by Karpenter.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: worker-nodes
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Josephdara/eks-platform.git
+    targetRevision: main
+    path: gitops/workloads/worker-nodes
+  destination:
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      # On a fresh cluster this can sync before Karpenter's CRDs exist.
+      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

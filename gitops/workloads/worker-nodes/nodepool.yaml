@@ -1,0 +1,49 @@
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: workers
+spec:
+  template:
+    metadata:
+      labels:
+        workload: media-worker
+    spec:
+      nodeClassRef:
+        group: karpenter.k8s.aws
+        kind: EC2NodeClass
+        name: workers
+      # Only pods that tolerate this taint, the media workers, land here.
+      taints:
+        - key: workload
+          value: media-worker
+          effect: NoSchedule
+      # Three families give Spot more pools to fall back on; the cheapest that fits wins.
+      requirements:
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["spot"]
+        - key: kubernetes.io/arch
+          operator: In
+          values: ["amd64"]
+        - key: karpenter.k8s.aws/instance-category
+          operator: In
+          values: ["c", "m", "r"]
+        - key: karpenter.k8s.aws/instance-generation
+          operator: Gt
+          values: ["5"]
+        - key: karpenter.k8s.aws/instance-size
+          operator: In
+          values: ["large", "xlarge", "2xlarge"]
+  # Half the 32-vCPU Spot quota, leaving room for replacements during interruptions.
+  limits:
+    cpu: "16"
+  disruption:
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 60s
+    budgets:
+      - nodes: "100%"
+        reasons: ["Empty"]
+      - nodes: "1"
+        reasons: ["Underutilized", "Drifted"]
+      - nodes: "0"
+        reasons: ["Unhealthy"]
