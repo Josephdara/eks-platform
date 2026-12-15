@@ -83,6 +83,7 @@ resource "aws_fis_experiment_template" "spot_interruption" {
 
   # No matching node fails the experiment instead of touching anything else.
   experiment_options {
+    account_targeting            = "single-account"
     empty_target_resolution_mode = "fail"
   }
 
