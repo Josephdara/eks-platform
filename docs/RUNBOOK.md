@@ -40,6 +40,9 @@ These are mine. Change them to yours before you run anything.
 | `<mfa-device-name>` | `~/.aws/config` | The name of your IAM user's MFA device |
 | `048543278169` | `gitops/workloads/media/kustomization.yaml`: `ASSET_BUCKET`, `WORK_QUEUE_URL`, `WORK_DLQ_URL` and both image names | Your account ID. Copy the values from `terraform output` in `retained/`. |
 | `COGNITO_ISSUER` and `COGNITO_CLIENT_ID` | `gitops/workloads/media/kustomization.yaml` | The `cognito_issuer` and `cognito_api_client_id` outputs of `retained/` |
+| `queueURL` | `gitops/workloads/media/scaling.yaml` | Your `work_queue_url` output from `retained/` |
+| `https://api.eks.josephdara.com` | The `--api` default in `scripts/burst.py` | Your API URL. Pass `--api` or set `API` when you run it. |
+| `test-user-1`, `test-user-2` | The burst command in this runbook | Your test user names |
 | Both image `digest` values | `gitops/workloads/media/kustomization.yaml` | The digests of your own images, printed by the build scripts |
 
 ## One-time setup outside code
@@ -172,7 +175,9 @@ AWS_PROFILE=saa-lab-tf terraform init -backend-config=backend.hcl
 AWS_PROFILE=saa-lab-tf terraform apply
 ```
 
-The plan creates 64 resources: the KMS key, two ECR repositories, the Route 53 zone, the evidence bucket, the CUR export with its bucket, Glue database, crawler and Athena workgroup, the cost allocation tags, the media pipeline's data layer, two Cognito user pools with their app clients, the API's ACM certificate with its DNS validation record, and five IAM roles for pods. The data layer is the asset bucket, the DynamoDB table, the work queue and two dead-letter queues, and the EventBridge rule with its alarm.
+The plan creates 76 resources: the KMS key, two ECR repositories, the Route 53 zone, the evidence bucket, the CUR export with its bucket, Glue database, crawler and Athena workgroup, the cost allocation tags, the media pipeline's data layer, two Cognito user pools with their app clients, the API's ACM certificate with its DNS validation record, seven IAM roles for pods, and the pieces that run workers on Spot. The data layer is the asset bucket, the DynamoDB table, the work queue and two dead-letter queues, and the EventBridge rule with its alarm. The Spot pieces are the node role Karpenter's instances use, the EC2 Spot service-linked role, and the FIS role and experiment template for the interruption drill.
+
+The Spot service-linked role exists once per account. EC2 creates it on its own only when you request Spot from the console, and Karpenter requests Spot through the API, so Terraform creates it here. If you have launched Spot from the console in this account before, the role already exists and Terraform cannot create it a second time. My account did not have it, so I have not run that case.
 
 The KMS key, the Route 53 zone, the three buckets, the DynamoDB table and both user pools have `prevent_destroy` set. Terraform refuses to delete them, on purpose. The table and the user pools also have deletion protection.
 
@@ -320,15 +325,15 @@ The worker's signatures are fixed at build time. Rebuild and re-pin the worker i
 
    `up.sh` checks that your local `HEAD` matches `origin/main`, because Argo CD syncs what is on GitHub, not what is on your disk. Commit and push first.
 
-   It shows the Terraform plan and asks `Apply this plan? Type yes to continue:`. From nothing, the plan is `40 to add`. The timer starts after you type `yes`.
+   It shows the Terraform plan and asks `Apply this plan? Type yes to continue:`. From nothing, the plan is `57 to add`. The timer starts after you type `yes`.
 
-**Check it worked.** The last lines look like this. From nothing, expect about 22 minutes.
+**Check it worked.** The last lines look like this. From nothing, expect about 17 minutes.
 
 ```text
-18:10:00  Cluster ready after 983s
+03:33:13  Cluster ready after 881s
 ...
-18:15:06  All Applications Synced and Healthy after 1289s
-18:15:06  Results written to tmp/results/bootstrap-20261214T181506Z.json
+03:34:59  All Applications Synced and Healthy after 987s
+03:35:00  Results written to tmp/results/bootstrap-20261215T033459Z.json
 ```
 
 `up.sh` also switches your kubectl context to `eks-platform`. To look around:
@@ -345,7 +350,15 @@ kubectl -n argocd get applications
 kubectl -n media get pods
 ```
 
-Both nodes are `Ready`, and `root`, `argocd`, `aws-load-balancer-controller`, `external-dns`, `media` and `metrics-server` are `Synced` and `Healthy`. The `api` pod shows `1/1` and the `worker` pod `2/2`: the worker and its ClamAV sidecar.
+Both system nodes are `Ready`, and `root`, `argocd`, `aws-load-balancer-controller`, `external-dns`, `karpenter`, `keda`, `media`, `metrics-server` and `worker-nodes` are `Synced` and `Healthy`. The `api` pod shows `1/1`.
+
+There is no `worker` pod yet. The worker runs on Spot nodes that Karpenter starts only when there is work, and KEDA scales it from zero when messages arrive in the work queue. Check the scaler is ready:
+
+```bash
+kubectl -n media get scaledobject worker
+```
+
+`READY` is `True` and `ACTIVE` is `False` while the queue is empty. When you upload a file, a Spot node joins within about 40 seconds, and the worker pod shows `2/2`, the worker and its ClamAV sidecar, about 20 seconds later. About 4 to 5 minutes after the queue empties, the worker is back at zero and the Spot node is gone.
 
 The API answers at `https://api.<your-subdomain>` once ExternalDNS has published the name, usually within a minute or two of the `media` Application turning healthy:
 
@@ -397,7 +410,7 @@ Every request except `/healthz` needs an access token from the `api` app client.
 
    S3 answers `204`.
 
-5. Check the status. It takes a few seconds.
+5. Check the status. When no worker is running, the first file takes about a minute while a Spot node starts. After that, a file takes a few seconds.
 
    ```bash
    curl -s -H "Authorization: Bearer $TOKEN" "$API/assets/$(jq -r .asset_id form.json)"
@@ -469,6 +482,78 @@ kubectl -n media logs deploy/worker -c worker | grep 'test switch'
 
 You see `test switch <name>=<value> is on` for each switch that is on, and nothing when all are off.
 
+## Run a burst test
+
+`scripts/burst.py` uploads a batch of files through the API with two test users, waits until every asset is finished, and records the cluster while it scales from zero and back. It needs only Python 3.10 or later, the AWS CLI, `kubectl` and Docker.
+
+1. Generate test files. This makes 40 JPEG images and 5 MP4 videos in `tmp/fixtures/`, with `ffmpeg` from the worker image you built:
+
+   ```bash
+   python3 scripts/burst.py fixtures
+   ```
+
+2. Get tokens for both test users and start the burst in one command, so the tokens stay in the same shell. Type each password at the hidden prompt. This run uploads 40 images and 10 videos, 25 per user, which is the most the API allows per user in 5 minutes:
+
+   ```bash
+   POOL=$(AWS_PROFILE=saa-lab-tf terraform -chdir=retained output -raw cognito_user_pool_id) && CLIENT=$(AWS_PROFILE=saa-lab-tf terraform -chdir=retained output -raw cognito_api_client_id) && tok() { printf "Password for $1: " >&2; read -rs PW; echo >&2; aws cognito-idp admin-initiate-auth --profile saa-lab-tf --user-pool-id "$POOL" --client-id "$CLIENT" --auth-flow ADMIN_USER_PASSWORD_AUTH --auth-parameters "$(jq -n --arg u "$1" --arg p "$PW" '{USERNAME:$u,PASSWORD:$p}')" --query AuthenticationResult.AccessToken --output text; unset PW; } && export TOKEN_1=$(tok test-user-1) && export TOKEN_2=$(tok test-user-2) && SSL_CERT_FILE=/etc/ssl/cert.pem AWS_PROFILE=saa-lab-tf python3 scripts/burst.py run --images 40 --videos 10
+   ```
+
+   `SSL_CERT_FILE` points Python at the macOS certificate store. Leave it out on Linux.
+
+**Check it worked.** The run stops by itself once the queue is empty and the cluster has been back at zero worker pods and nodes for 2 minutes, about 8 minutes in all. It prints a summary:
+
+```text
+[04:07:35] 50 of 50 uploads accepted by S3
+[04:09:12] 50 assets finished, 0 not finished
+[04:15:29] Back to zero worker pods and nodes with an empty queue
+```
+
+In the summary, `by_status` shows `READY: 50`, `not_finished` and `duplicates` are `0`, and `outputs_valid_jpeg` is `50`. From a cold start, my 50-file run reached 10 workers on 3 Spot nodes, and every file was `READY` 74 to 86 seconds after upload. Almost all of that is the Spot node starting and pulling the worker image.
+
+Results go to `tmp/results/burst-<UTC time>/`. The last line prints the command that copies them to the evidence bucket.
+
+## Run the Spot interruption drill
+
+The drill interrupts one Spot worker node while it holds jobs, and checks that every file still finishes. It uses the FIS experiment in `retained/`, which can only target instances tagged with the `workers` node pool.
+
+Jobs normally take about a second, so first make each one last 45 seconds. That keeps a worker busy when the interruption arrives.
+
+1. Set `TEST_EXTRA_JOB_SECONDS=45` in the `worker` config map of `gitops/workloads/media/kustomization.yaml`, then commit and push. Once Argo CD has synced, check the value the worker will read:
+
+   ```bash
+   c=$(kubectl -n media get deploy worker -o jsonpath='{.spec.template.spec.containers[0].envFrom[1].configMapRef.name}'); kubectl -n media get cm "$c" -o jsonpath='{.data.TEST_EXTRA_JOB_SECONDS}{"\n"}'
+   ```
+
+   It prints `45`.
+
+2. Start a 20-file burst with the command from [Run a burst test](#run-a-burst-test), changing the last part to `--images 16 --videos 4`.
+
+> **Warning:** the next step reclaims a real Spot instance with a 2-minute notice. FIS charges $0.10 per action-minute; my runs used under one minute each.
+
+3. About 90 seconds after the line `20 of 20 uploads accepted by S3`, when the Spot nodes are `Ready` and workers are busy, start the experiment in a second terminal:
+
+   ```bash
+   aws fis start-experiment --profile saa-lab-tf --experiment-template-id "$(AWS_PROFILE=saa-lab-tf terraform -chdir=retained output -raw fis_experiment_template_id)" --query 'experiment.[id,state.status]' --output text
+   ```
+
+   It prints the experiment ID and `initiating`. If no worker node exists yet, the experiment fails and nothing is interrupted.
+
+4. Watch Karpenter replace the node:
+
+   ```bash
+   kubectl get nodeclaims -w
+   ```
+
+**Check it worked.** Within seconds of the notice, Karpenter logs the interruption and taints the node:
+
+```bash
+kubectl -n kube-system logs -l app.kubernetes.io/name=karpenter --tail=-1 | grep 'interruption message'
+```
+
+The workers on that node stop taking new jobs, finish the one they hold, and exit. Karpenter starts a replacement node at the same time. In my run, the replacement was requested 1.3 seconds after the notice, the three busy workers finished their jobs 26 seconds after they were told to stop, and replacement workers were running 66 seconds after the notice. The burst summary shows all 20 files `READY`, with `not_finished` and `duplicates` at `0`.
+
+5. Set `TEST_EXTRA_JOB_SECONDS` back to `0`, then commit and push.
+
 ## Your IP changed
 
 The Kubernetes API and the API's load balancer both allow only `admin_cidr`. When your public IP changes, `kubectl` and `curl` time out with no error.
@@ -512,12 +597,12 @@ AWS_PROFILE=saa-lab-tf terraform -chdir=retained apply -replace=aws_acm_certific
 ./scripts/down.sh
 ```
 
-`down.sh` stops Argo CD, deletes the Ingress and waits for its load balancer, target groups, security groups and DNS records to go, removes volumes and Karpenter nodes in order, then runs `terraform destroy`. Terraform lists `40 to destroy` and asks you to type `yes`. The whole run takes about 10 minutes.
+`down.sh` stops Argo CD, deletes the Ingress and waits for its load balancer, target groups, security groups and DNS records to go, removes volumes and Karpenter nodes in order, then runs `terraform destroy`. Terraform lists `57 to destroy` and asks you to type `yes`. The whole run takes about 10 minutes.
 
 **Check it worked.** It ends with the orphan check:
 
 ```text
-Destroy complete! Resources: 40 destroyed.
+Destroy complete! Resources: 57 destroyed.
 Orphan check for cluster eks-platform in us-east-1
 clear  EKS cluster
 clear  EC2 instances
@@ -575,6 +660,18 @@ The API could not fetch the user pool's signing keys. Check that `COGNITO_ISSUER
 
 **`admin-initiate-auth` fails with `NotAuthorizedException: Incorrect username or password`.**
 Reset the password with the `setpw` helper from [Create the test users](#4-create-the-test-users).
+
+**`burst.py` fails with `CERTIFICATE_VERIFY_FAILED` on its first request.**
+The python.org build of Python on macOS does not use the system certificates. Put `SSL_CERT_FILE=/etc/ssl/cert.pem` in front of the command, as the burst command does. No upload is made before this error.
+
+**`burst.py` stops with `Environment variable TOKEN_1 is empty`.**
+The tokens were set in another shell. Get the tokens and start the run in one command, as in [Run a burst test](#run-a-burst-test).
+
+**No Spot node starts and Karpenter logs `ServiceLinkedRoleCreationNotPermitted`.**
+The account has no EC2 Spot service-linked role. It is created by `retained/`. Check it exists with `aws iam get-role --profile saa-lab-tf --role-name AWSServiceRoleForEC2Spot`, and apply `retained/` if it does not.
+
+**`up.sh` fails on the Karpenter interruption queue with `QueueDeletedRecently`.**
+SQS does not let you reuse a queue name for 60 seconds after the queue is deleted, so this can happen when you start a session within a minute of ending one. Wait a minute and run `./scripts/up.sh` again. I have not hit it myself.
 
 **The reconciler's verdict is `not-ready`.**
 Read the lines above the summary. `lease-active` means a worker still holds the asset: wait 2 minutes and run it again. `changed-meanwhile` means a worker claimed the asset while the reconciler ran, and the claim was kept. Run the reconciler again before you redrive.

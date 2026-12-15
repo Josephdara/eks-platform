@@ -63,6 +63,11 @@ output "events_dlq_url" {
   value       = aws_sqs_queue.events_dlq.id
 }
 
+output "fis_experiment_template_id" {
+  description = "FIS experiment that interrupts one Spot worker node"
+  value       = aws_fis_experiment_template.spot_interruption.id
+}
+
 output "api_role_arn" {
   description = "IAM role the API pods assume through EKS Pod Identity"
   value       = aws_iam_role.workload["api"].arn
