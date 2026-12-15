@@ -24,9 +24,6 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: worker
-      # Consolidation must not evict a busy worker. Spot interruption still can.
-      annotations:
-        karpenter.sh/do-not-disrupt: "true"
     spec:
       serviceAccountName: worker
       # Workers run only on the Spot node pool.
