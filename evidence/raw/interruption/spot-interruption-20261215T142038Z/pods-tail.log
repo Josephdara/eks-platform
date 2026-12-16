@@ -1,0 +1,208 @@
+== 14:31:12
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   8m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   10m
+worker-79f7d8fd55-6tdg2   2/2   Running   0     8m2s
+worker-79f7d8fd55-fnkp6   2/2   Running   0     8m2s
+worker-79f7d8fd55-jxqgt   2/2   Running   0     10m
+worker-79f7d8fd55-vzsc5   2/2   Running   0     8m2s
+== 14:31:24
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   8m12s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   10m
+worker-79f7d8fd55-6tdg2   2/2   Running   0     8m14s
+worker-79f7d8fd55-fnkp6   2/2   Running   0     8m14s
+worker-79f7d8fd55-jxqgt   2/2   Running   0     10m
+worker-79f7d8fd55-vzsc5   2/2   Running   0     8m14s
+== 14:31:36
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   8m24s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   10m
+worker-79f7d8fd55-6tdg2   2/2   Running             0     8m26s
+worker-79f7d8fd55-fnkp6   2/2   Running             0     8m26s
+worker-79f7d8fd55-jxqgt   2/2   Running             0     10m
+worker-79f7d8fd55-vzsc5   2/2   Running             0     8m26s
+== 14:31:48
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   8m36s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   10m
+worker-79f7d8fd55-6tdg2   2/2   Running   0     8m38s
+worker-79f7d8fd55-fnkp6   2/2   Running   0     8m38s
+worker-79f7d8fd55-jxqgt   2/2   Running   0     10m
+worker-79f7d8fd55-vzsc5   2/2   Running   0     8m38s
+== 14:32:00
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   8m48s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   11m
+worker-79f7d8fd55-6tdg2   2/2   Running   0     8m50s
+worker-79f7d8fd55-fnkp6   2/2   Running   0     8m50s
+worker-79f7d8fd55-jxqgt   2/2   Running   0     11m
+worker-79f7d8fd55-vzsc5   2/2   Running   0     8m50s
+== 14:32:12
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   9m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   11m
+worker-79f7d8fd55-6tdg2   2/2   Running   0     9m1s
+worker-79f7d8fd55-fnkp6   2/2   Running   0     9m1s
+worker-79f7d8fd55-jxqgt   2/2   Running   0     11m
+worker-79f7d8fd55-vzsc5   2/2   Running   0     9m1s
+== 14:32:24
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   9m12s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   11m
+worker-79f7d8fd55-6tdg2   2/2   Running   0     9m13s
+worker-79f7d8fd55-fnkp6   2/2   Running   0     9m13s
+worker-79f7d8fd55-jxqgt   2/2   Running   0     11m
+worker-79f7d8fd55-vzsc5   2/2   Running   0     9m13s
+== 14:32:36
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   9m24s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   11m
+worker-79f7d8fd55-6tdg2   2/2   Running   0     9m25s
+worker-79f7d8fd55-fnkp6   2/2   Running   0     9m25s
+worker-79f7d8fd55-jxqgt   2/2   Running   0     11m
+worker-79f7d8fd55-vzsc5   2/2   Running   0     9m25s
+== 14:32:48
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   9m36s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   11m
+worker-79f7d8fd55-6tdg2   2/2   Running   0     9m37s
+worker-79f7d8fd55-fnkp6   2/2   Running   0     9m37s
+worker-79f7d8fd55-jxqgt   2/2   Running   0     11m
+worker-79f7d8fd55-vzsc5   2/2   Running   0     9m37s
+== 14:33:00
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   9m48s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   12m
+worker-79f7d8fd55-6tdg2   2/2   Running   0     9m49s
+worker-79f7d8fd55-fnkp6   2/2   Running   0     9m49s
+worker-79f7d8fd55-jxqgt   2/2   Running   0     12m
+worker-79f7d8fd55-vzsc5   2/2   Running   0     9m49s
+== 14:33:12
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   10m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   12m
+worker-79f7d8fd55-6tdg2   2/2   Running   0     10m
+worker-79f7d8fd55-fnkp6   2/2   Running   0     10m
+worker-79f7d8fd55-jxqgt   2/2   Running   0     12m
+worker-79f7d8fd55-vzsc5   2/2   Running   0     10m
+== 14:33:24
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   10m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   12m
+worker-79f7d8fd55-6tdg2   2/2   Running   0     10m
+worker-79f7d8fd55-fnkp6   2/2   Running   0     10m
+worker-79f7d8fd55-jxqgt   2/2   Running   0     12m
+worker-79f7d8fd55-vzsc5   2/2   Running   0     10m
+== 14:33:36
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   10m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   12m
+worker-79f7d8fd55-6tdg2   2/2   Running   0     10m
+worker-79f7d8fd55-fnkp6   2/2   Running   0     10m
+worker-79f7d8fd55-jxqgt   2/2   Running   0     12m
+worker-79f7d8fd55-vzsc5   2/2   Running   0     10m
+== 14:33:48
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   10m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   12m
+worker-79f7d8fd55-6tdg2   2/2   Running   0     10m
+worker-79f7d8fd55-fnkp6   2/2   Running   0     10m
+worker-79f7d8fd55-jxqgt   2/2   Running   0     12m
+worker-79f7d8fd55-vzsc5   2/2   Running   0     10m
+== 14:34:00
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   10m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   13m
+worker-79f7d8fd55-6tdg2   2/2   Running   0     10m
+worker-79f7d8fd55-fnkp6   2/2   Running   0     10m
+worker-79f7d8fd55-jxqgt   2/2   Running   0     13m
+worker-79f7d8fd55-vzsc5   2/2   Running   0     10m
+== 14:34:12
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   11m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   13m
+worker-79f7d8fd55-6tdg2   2/2   Running   0     11m
+worker-79f7d8fd55-fnkp6   2/2   Running   0     11m
+worker-79f7d8fd55-jxqgt   2/2   Running   0     13m
+worker-79f7d8fd55-vzsc5   2/2   Running   0     11m
+== 14:34:24
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   11m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   13m
+worker-79f7d8fd55-6tdg2   2/2   Running   0     11m
+worker-79f7d8fd55-fnkp6   2/2   Running   0     11m
+worker-79f7d8fd55-jxqgt   2/2   Running   0     13m
+worker-79f7d8fd55-vzsc5   2/2   Running   0     11m
+== 14:34:36
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   11m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   13m
+worker-79f7d8fd55-6tdg2   2/2   Running   0     11m
+worker-79f7d8fd55-fnkp6   2/2   Running   0     11m
+worker-79f7d8fd55-jxqgt   2/2   Running   0     13m
+worker-79f7d8fd55-vzsc5   2/2   Running   0     11m
+== 14:34:48
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   11m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   13m
+worker-79f7d8fd55-6tdg2   2/2   Running   0     11m
+worker-79f7d8fd55-fnkp6   2/2   Running   0     11m
+worker-79f7d8fd55-jxqgt   2/2   Running   0     13m
+worker-79f7d8fd55-vzsc5   2/2   Running   0     11m
+== 14:35:00
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   11m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   14m
+worker-79f7d8fd55-6tdg2   2/2   Running   0     11m
+worker-79f7d8fd55-fnkp6   2/2   Running   0     11m
+worker-79f7d8fd55-jxqgt   2/2   Running   0     14m
+worker-79f7d8fd55-vzsc5   2/2   Running   0     11m
+== 14:35:12
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   12m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   14m
+worker-79f7d8fd55-6tdg2   2/2   Running   0     12m
+worker-79f7d8fd55-fnkp6   2/2   Running   0     12m
+worker-79f7d8fd55-jxqgt   2/2   Running   0     14m
+worker-79f7d8fd55-vzsc5   2/2   Running   0     12m
+== 14:35:24
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   12m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   14m
+worker-79f7d8fd55-fnkp6   2/2   Running   0     12m
+worker-79f7d8fd55-jxqgt   2/2   Running   0     14m
+== 14:35:36
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   12m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   14m
+worker-79f7d8fd55-fnkp6   2/2   Running   0     12m
+worker-79f7d8fd55-jxqgt   2/2   Running   0     14m
+== 14:35:48
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   12m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   14m
+worker-79f7d8fd55-fnkp6   2/2   Running   0     12m
+worker-79f7d8fd55-jxqgt   2/2   Running   0     14m
+== 14:36:00
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   12m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   15m
+worker-79f7d8fd55-fnkp6   2/2   Running   0     12m
+worker-79f7d8fd55-jxqgt   2/2   Running   0     15m
+== 14:36:12
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   13m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   15m
+worker-79f7d8fd55-fnkp6   2/2   Running   0     13m
+worker-79f7d8fd55-jxqgt   2/2   Running   0     15m
+== 14:36:24
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   13m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   15m
+worker-79f7d8fd55-fnkp6   2/2   Terminating   0     13m
+worker-79f7d8fd55-jxqgt   2/2   Terminating   0     15m
+== 14:36:36
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   13m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   15m
+worker-79f7d8fd55-fnkp6   2/2   Terminating   0     13m
+== 14:36:48
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   13m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   15m
+== 14:37:00
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   13m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   16m
+== 14:37:12
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   13m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   16m
+== 14:37:24
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   14m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   16m
+== 14:37:36
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   14m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   16m
+== 14:37:48
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   14m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   16m
+== 14:38:00
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   14m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   17m
+== 14:38:12
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   14m
+== 14:38:23
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   15m
+== 14:38:35
+No resources found

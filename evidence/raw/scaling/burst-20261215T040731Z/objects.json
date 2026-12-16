@@ -1,0 +1,97 @@
+{
+  "pods": {
+    "worker-5fbdc79744-hcd94": {
+      "created": "2026-12-15T04:07:53Z",
+      "phase": "Running",
+      "node": "ip-10-40-95-82.ec2.internal",
+      "scheduled": "2026-12-15T04:08:49Z",
+      "ready": "2026-12-15T04:09:15Z"
+    },
+    "worker-5fbdc79744-96jsv": {
+      "created": "2026-12-15T04:08:02Z",
+      "phase": "Running",
+      "node": "ip-10-40-95-82.ec2.internal",
+      "scheduled": "2026-12-15T04:08:49Z",
+      "ready": "2026-12-15T04:09:15Z"
+    },
+    "worker-5fbdc79744-mr65g": {
+      "created": "2026-12-15T04:08:02Z",
+      "phase": "Running",
+      "node": "ip-10-40-95-82.ec2.internal",
+      "scheduled": "2026-12-15T04:08:49Z",
+      "ready": "2026-12-15T04:09:15Z"
+    },
+    "worker-5fbdc79744-s8562": {
+      "created": "2026-12-15T04:08:02Z",
+      "phase": "Running",
+      "node": "ip-10-40-95-82.ec2.internal",
+      "scheduled": "2026-12-15T04:08:49Z",
+      "ready": "2026-12-15T04:09:10Z"
+    },
+    "worker-5fbdc79744-tlx8k": {
+      "created": "2026-12-15T04:08:17Z",
+      "phase": "Running",
+      "node": "ip-10-40-66-101.ec2.internal",
+      "scheduled": "2026-12-15T04:08:33Z",
+      "ready": "2026-12-15T04:08:59Z"
+    },
+    "worker-5fbdc79744-vjfz4": {
+      "created": "2026-12-15T04:08:17Z",
+      "phase": "Running",
+      "node": "ip-10-40-66-101.ec2.internal",
+      "scheduled": "2026-12-15T04:08:33Z",
+      "ready": "2026-12-15T04:08:59Z"
+    },
+    "worker-5fbdc79744-wk567": {
+      "created": "2026-12-15T04:08:17Z",
+      "phase": "Running",
+      "node": "ip-10-40-91-191.ec2.internal",
+      "scheduled": "2026-12-15T04:08:27Z",
+      "ready": "2026-12-15T04:08:47Z"
+    },
+    "worker-5fbdc79744-zhgrk": {
+      "created": "2026-12-15T04:08:17Z",
+      "phase": "Running",
+      "node": "ip-10-40-66-101.ec2.internal",
+      "scheduled": "2026-12-15T04:08:33Z",
+      "ready": "2026-12-15T04:08:59Z"
+    },
+    "worker-5fbdc79744-gh6pz": {
+      "created": "2026-12-15T04:08:32Z",
+      "phase": "Running",
+      "node": "ip-10-40-95-82.ec2.internal",
+      "scheduled": "2026-12-15T04:08:49Z",
+      "ready": "2026-12-15T04:09:15Z"
+    },
+    "worker-5fbdc79744-hlrpg": {
+      "created": "2026-12-15T04:08:32Z",
+      "phase": "Running",
+      "node": "ip-10-40-95-82.ec2.internal",
+      "scheduled": "2026-12-15T04:08:49Z",
+      "ready": "2026-12-15T04:09:15Z"
+    }
+  },
+  "nodes": {
+    "ip-10-40-91-191.ec2.internal": {
+      "created": "2026-12-15T04:08:16Z",
+      "instance_type": "c7i-flex.large",
+      "zone": "us-east-1b",
+      "capacity_type": "spot",
+      "ready": "2026-12-15T04:08:27Z"
+    },
+    "ip-10-40-66-101.ec2.internal": {
+      "created": "2026-12-15T04:08:23Z",
+      "instance_type": "m7i.large",
+      "zone": "us-east-1b",
+      "capacity_type": "spot",
+      "ready": "2026-12-15T04:08:33Z"
+    },
+    "ip-10-40-95-82.ec2.internal": {
+      "created": "2026-12-15T04:08:40Z",
+      "instance_type": "m7i.xlarge",
+      "zone": "us-east-1b",
+      "capacity_type": "spot",
+      "ready": "2026-12-15T04:08:49Z"
+    }
+  }
+}

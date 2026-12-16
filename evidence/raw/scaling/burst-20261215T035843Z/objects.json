@@ -1,0 +1,20 @@
+{
+  "pods": {
+    "worker-5fbdc79744-cf464": {
+      "created": "2026-12-15T03:58:54Z",
+      "phase": "Running",
+      "node": "ip-10-40-86-125.ec2.internal",
+      "scheduled": "2026-12-15T03:59:26Z",
+      "ready": "2026-12-15T03:59:46Z"
+    }
+  },
+  "nodes": {
+    "ip-10-40-86-125.ec2.internal": {
+      "created": "2026-12-15T03:59:16Z",
+      "instance_type": "c7i-flex.large",
+      "zone": "us-east-1b",
+      "capacity_type": "spot",
+      "ready": "2026-12-15T03:59:26Z"
+    }
+  }
+}

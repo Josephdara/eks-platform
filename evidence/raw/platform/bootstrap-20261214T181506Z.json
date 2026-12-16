@@ -1,0 +1,49 @@
+{
+  "started_at": "2026-12-14T17:53:37Z",
+  "cluster_ready_at": "2026-12-14T18:10:00Z",
+  "finished_at": "2026-12-14T18:15:06Z",
+  "seconds_to_cluster_ready": 983,
+  "seconds_total": 1289,
+  "platform_changed": true,
+  "git_revision": "9257ba23a8a2158462fdd6e767a8c62018816576",
+  "kubernetes_version": "v1.37.1-eks-91f89a9",
+  "argocd_chart_version": "10.20.9",
+  "applications": [
+    {
+      "name": "argocd",
+      "sync": "Synced",
+      "health": "Healthy",
+      "revision": null
+    },
+    {
+      "name": "aws-load-balancer-controller",
+      "sync": "Synced",
+      "health": "Healthy",
+      "revision": "3.7.1"
+    },
+    {
+      "name": "external-dns",
+      "sync": "Synced",
+      "health": "Healthy",
+      "revision": "1.24.0"
+    },
+    {
+      "name": "media",
+      "sync": "Synced",
+      "health": "Healthy",
+      "revision": "9257ba23a8a2158462fdd6e767a8c62018816576"
+    },
+    {
+      "name": "metrics-server",
+      "sync": "Synced",
+      "health": "Healthy",
+      "revision": "3.14.0"
+    },
+    {
+      "name": "root",
+      "sync": "Synced",
+      "health": "Healthy",
+      "revision": "9257ba23a8a2158462fdd6e767a8c62018816576"
+    }
+  ]
+}

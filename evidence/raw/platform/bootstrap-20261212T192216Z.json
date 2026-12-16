@@ -1,0 +1,31 @@
+{
+  "started_at": "2026-12-12T19:20:57Z",
+  "cluster_ready_at": "2026-12-12T19:21:01Z",
+  "finished_at": "2026-12-12T19:22:16Z",
+  "seconds_to_cluster_ready": 4,
+  "seconds_total": 79,
+  "platform_changed": false,
+  "git_revision": "fc3fe67aa3d675a808fa819fcbfe4edaae53e5c1",
+  "kubernetes_version": "v1.37.1-eks-91f89a9",
+  "argocd_chart_version": "10.20.9",
+  "applications": [
+    {
+      "name": "argocd",
+      "sync": "Synced",
+      "health": "Healthy",
+      "revision": null
+    },
+    {
+      "name": "metrics-server",
+      "sync": "Synced",
+      "health": "Healthy",
+      "revision": "3.14.0"
+    },
+    {
+      "name": "root",
+      "sync": "Synced",
+      "health": "Healthy",
+      "revision": "fc3fe67aa3d675a808fa819fcbfe4edaae53e5c1"
+    }
+  ]
+}

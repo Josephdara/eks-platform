@@ -1,0 +1,5 @@
+Drill 4 (outage), client side, 2026-12-14T19:19:14Z
+asset: 01a275fe-bdf4-7913-85dc-8996b04a9c21 (uploaded 19:19:19)
+19:19:19 {"status":"PENDING"}
+19:19:24 {"status":"PROCESSING"}
+Finished. Results in tmp/results/drill4-outage-20261214T191914Z.txt

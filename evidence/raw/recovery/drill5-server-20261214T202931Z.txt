@@ -1,0 +1,13 @@
+Drill 5: size limits, server side (pairs with tmp/results/drill5-20261214T202931Z.txt)
+Config: commit 89b7d92, all switches off, image limit max_bytes 10485760
+
+Form upload: asset 01a2763f-2654-7006-b8f6-654d43628358, 10485761 bytes through the presigned POST
+PASS  S3 answered 400 EntityTooLarge (content-length-range condition); nothing stored; asset PENDING
+
+Direct write: asset 01a2763f-642f-769e-90e0-4e80f8a1c6c2, 10485761 bytes put with the admin profile, version sL.4I4oiYV.76.8YJJzR_LMEEJiefb9Z
+20:29:57.431  pod worker-7fd649d544-hdd66 claimed attempt 743dc4e2e4834f8d818546d1e7fb0ea2
+20:29:57.496  rejected: size: 10485761 bytes over 10485760
+20:29:57.548  REJECTED
+PASS  API REJECTED reason size; thumbnail 404; source version tagged cleanup=true
+PASS  no scan or image-processing log lines for the asset
+LIMIT "rejected before download" rests on the code order (HeadObject, size check, then GetObject) and those absent log lines; S3 data-event logging is not enabled, so no separate record shows that no GetObject was made

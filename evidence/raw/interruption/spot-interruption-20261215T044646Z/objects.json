@@ -1,0 +1,76 @@
+{
+  "pods": {
+    "worker-b8598d8f7-96gkt": {
+      "created": "2026-12-15T04:47:13Z",
+      "phase": "Running",
+      "node": "ip-10-40-75-107.ec2.internal",
+      "scheduled": "2026-12-15T04:47:45Z",
+      "ready": "2026-12-15T04:48:05Z"
+    },
+    "worker-b8598d8f7-tggf7": {
+      "created": "2026-12-15T04:47:20Z",
+      "phase": "Succeeded",
+      "node": "ip-10-40-82-253.ec2.internal",
+      "scheduled": "2026-12-15T04:47:51Z",
+      "ready": "2026-12-15T04:48:17Z"
+    },
+    "worker-b8598d8f7-xrfgk": {
+      "created": "2026-12-15T04:47:20Z",
+      "phase": "Succeeded",
+      "node": "ip-10-40-82-253.ec2.internal",
+      "scheduled": "2026-12-15T04:47:51Z",
+      "ready": "2026-12-15T04:48:17Z"
+    },
+    "worker-b8598d8f7-zcbwv": {
+      "created": "2026-12-15T04:47:20Z",
+      "phase": "Running",
+      "node": "ip-10-40-82-253.ec2.internal",
+      "scheduled": "2026-12-15T04:47:51Z",
+      "ready": "2026-12-15T04:48:17Z"
+    },
+    "worker-b8598d8f7-jf2mk": {
+      "created": "2026-12-15T04:48:37Z",
+      "phase": "Succeeded",
+      "node": "ip-10-40-49-21.ec2.internal",
+      "scheduled": "2026-12-15T04:49:11Z",
+      "ready": "2026-12-15T04:49:42Z"
+    },
+    "worker-b8598d8f7-spl2k": {
+      "created": "2026-12-15T04:48:37Z",
+      "phase": "Running",
+      "node": "ip-10-40-49-21.ec2.internal",
+      "scheduled": "2026-12-15T04:49:11Z",
+      "ready": "2026-12-15T04:49:42Z"
+    },
+    "worker-b8598d8f7-vjmxl": {
+      "created": "2026-12-15T04:48:37Z",
+      "phase": "Running",
+      "node": "ip-10-40-49-21.ec2.internal",
+      "scheduled": "2026-12-15T04:49:11Z",
+      "ready": "2026-12-15T04:49:42Z"
+    }
+  },
+  "nodes": {
+    "ip-10-40-75-107.ec2.internal": {
+      "created": "2026-12-15T04:47:35Z",
+      "instance_type": "c7i-flex.large",
+      "zone": "us-east-1b",
+      "capacity_type": "spot",
+      "ready": "2026-12-15T04:47:44Z"
+    },
+    "ip-10-40-82-253.ec2.internal": {
+      "created": "2026-12-15T04:47:41Z",
+      "instance_type": "m7i.large",
+      "zone": "us-east-1b",
+      "capacity_type": "spot",
+      "ready": "2026-12-15T04:47:51Z"
+    },
+    "ip-10-40-49-21.ec2.internal": {
+      "created": "2026-12-15T04:49:01Z",
+      "instance_type": "m7i-flex.large",
+      "zone": "us-east-1a",
+      "capacity_type": "spot",
+      "ready": "2026-12-15T04:49:11Z"
+    }
+  }
+}

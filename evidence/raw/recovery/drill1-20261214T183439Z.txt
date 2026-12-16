@@ -1,0 +1,34 @@
+Drill 1: edge and auth, 2026-12-14T18:34:46Z
+-- sign-up and token rejection
+PASS  self-service sign-up refused: NotAuthorizedException
+PASS  no token: 401
+PASS  ID token: 401
+PASS  access token from the other app client: 401
+PASS  access token from the other user pool: 401
+PASS  altered signature: 401
+PASS  malformed token: 401
+-- each user uploads one image
+asset test-user-1: 01a275d6-0e13-726a-96f5-41997d9847ae
+asset test-user-2: 01a275d6-0fcf-77af-9cb5-c4e29ecae7a4
+PASS  test-user-1 asset processed: READY
+outputs test-user-1: ["metadata","thumbnail"]
+PASS  test-user-2 asset processed: READY
+-- own assets: list and download
+PASS  test-user-1 list has own asset: true
+PASS  test-user-1 list excludes test-user-2 asset: true
+PASS  test-user-2 list has own asset: true
+PASS  test-user-2 list excludes test-user-1 asset: true
+PASS  test-user-1 thumbnail link: 200
+PASS  test-user-1 thumbnail download: 200
+PASS  test-user-1 thumbnail is a JPEG: ffd8ff
+test-user-1 thumbnail sha256: 07ccef4ec6eaf11e65660519fe6ad4cbab8a936d6422a41bcbee7ffcdf5785fe
+PASS  test-user-2 thumbnail link: 200
+PASS  test-user-2 thumbnail download: 200
+PASS  test-user-2 thumbnail is a JPEG: ffd8ff
+test-user-2 thumbnail sha256: ba5c459012d97fce21cbd6d2753283a8e05413ce7fe9cdc3d3c87be3949476b6
+-- other user's assets
+PASS  test-user-1 reads test-user-2 status: 404
+PASS  test-user-1 reads test-user-2 thumbnail: 404
+PASS  test-user-2 reads test-user-1 status: 404
+PASS  test-user-2 reads test-user-1 thumbnail: 404
+Drill 1 finished: 0 failure(s). Results in tmp/results/drill1-20261214T183439Z.txt

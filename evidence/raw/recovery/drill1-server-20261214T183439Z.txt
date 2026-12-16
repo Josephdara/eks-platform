@@ -1,0 +1,4 @@
+Drill 1: edge and auth, server side (pairs with drill1-20261214T183439Z.txt)
+Asset 01a275d6-0e13-726a-96f5-41997d9847ae (test-user-1, owner sub 0448c4e8...): READY, owner_id = the Cognito sub, source key under incoming/<sub>/, no expires_at, no lease; thumbnail under processed/<asset>/<attempt>/, sha256 07ccef4e... = API download
+Asset 01a275d6-0fcf-77af-9cb5-c4e29ecae7a4 (test-user-2, owner sub f4485408...): READY, same checks; thumbnail sha256 ba5c4590... = API download
+Before the run: the admin public IP changed mid-session; the ALB security group and EKS endpoint allowed only the old /32, so requests timed out. Fixed by updating admin_cidr (platform plan 0 add, 2 change, 0 destroy; applied in 1 min 15 s). /healthz 200 afterwards.

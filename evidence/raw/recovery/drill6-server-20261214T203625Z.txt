@@ -1,0 +1,20 @@
+Drill 6: scale in during a job, server side (pairs with tmp/results/drill6-20261214T203625Z.txt)
+Config: commit 25f47cb (TEST_EXTRA_JOB_SECONDS=240, replicas 2), then 4e25f09 (replicas 1); terminationGracePeriodSeconds 300
+Imperative steps: pod-deletion-cost=-100 annotation on the busy pod so the ReplicaSet removes it first; Argo CD refresh annotation on the media Application so the push is picked up at once
+Asset 01a27645-6e9f-7371-8414-047ce07ed2e5, test-user-1
+
+20:36:32.872  pod worker-84d77ff6d6-q6slm claimed attempt a01f2365c5354458aeaf05f509e4c452
+20:36:33.096  holding the job for 240 s (scan already done)
+20:36:49      busy pod annotated; replicas 1 pushed; Argo CD refresh requested 20:36:52
+20:36:54      kubelet: Killing (Stopping container worker / clamd), deletionTimestamp 20:41:54
+20:40:33.327  READY
+20:40:33.327  stopped after SIGTERM
+20:40:35      pod gone: 3 min 41 s after SIGTERM, inside the 300 s grace period
+
+PASS  in-flight job finished and published after SIGTERM; the pod exited only after it
+PASS  one claim for the asset; the remaining pod worker-84d77ff6d6-zp7h6 logged nothing for it (no second delivery)
+PASS  record READY, outputs metadata and thumbnail, no lease, no expires_at
+PASS  API thumbnail download 200, sha256 07ccef4e...
+PASS  work queue 0/0, DLQ 0; Deployment 1/1, remaining pod 0 restarts
+NOTE  the scan ran before SIGTERM, so this run does not show that the clamd sidecar stays available to the worker during a drain
+NOTE  without the Argo CD refresh, the earlier push in this session took about 1.5 minutes to be picked up

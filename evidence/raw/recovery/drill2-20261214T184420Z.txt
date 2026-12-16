@@ -1,0 +1,7 @@
+Drill 2: stale attempt, client side, 2026-12-14T18:44:20Z
+asset: 01a275de-cbcc-73e9-b96e-b3444676fda3 (uploaded 18:44:25)
+18:44:25 status PENDING
+18:44:35 status PROCESSING
+18:46:37 status READY
+API thumbnail download: 200, sha256 07ccef4ec6eaf11e65660519fe6ad4cbab8a936d6422a41bcbee7ffcdf5785fe
+Client side finished. Results in tmp/results/drill2-20261214T184420Z.txt

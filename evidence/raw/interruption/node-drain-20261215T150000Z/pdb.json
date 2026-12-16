@@ -1,0 +1,140 @@
+{
+    "apiVersion": "v1",
+    "items": [
+        {
+            "apiVersion": "policy/v1",
+            "kind": "PodDisruptionBudget",
+            "metadata": {
+                "creationTimestamp": "2026-12-15T14:16:52Z",
+                "generation": 1,
+                "labels": {
+                    "eks.amazonaws.com/component": "coredns",
+                    "k8s-app": "kube-dns"
+                },
+                "name": "coredns",
+                "namespace": "kube-system",
+                "resourceVersion": "17367",
+                "uid": "be0e6ba1-cf5c-4397-b3d3-b37149339b64"
+            },
+            "spec": {
+                "maxUnavailable": 1,
+                "selector": {
+                    "matchLabels": {
+                        "eks.amazonaws.com/component": "coredns",
+                        "k8s-app": "kube-dns"
+                    }
+                }
+            },
+            "status": {
+                "conditions": [
+                    {
+                        "lastTransitionTime": "2026-12-15T15:02:40Z",
+                        "message": "",
+                        "observedGeneration": 1,
+                        "reason": "SufficientPods",
+                        "status": "True",
+                        "type": "DisruptionAllowed"
+                    }
+                ],
+                "currentHealthy": 2,
+                "desiredHealthy": 1,
+                "disruptionsAllowed": 1,
+                "expectedPods": 2,
+                "observedGeneration": 1
+            }
+        },
+        {
+            "apiVersion": "policy/v1",
+            "kind": "PodDisruptionBudget",
+            "metadata": {
+                "annotations": {
+                    "argocd.argoproj.io/tracking-id": "karpenter:policy/PodDisruptionBudget:kube-system/karpenter"
+                },
+                "creationTimestamp": "2026-12-15T14:17:49Z",
+                "generation": 1,
+                "labels": {
+                    "app.kubernetes.io/instance": "karpenter",
+                    "app.kubernetes.io/managed-by": "Helm",
+                    "app.kubernetes.io/name": "karpenter",
+                    "app.kubernetes.io/version": "1.15.4",
+                    "helm.sh/chart": "karpenter-1.15.4"
+                },
+                "name": "karpenter",
+                "namespace": "kube-system",
+                "resourceVersion": "17674",
+                "uid": "3f11af1b-464c-47a3-9db7-a0a81f0a14bb"
+            },
+            "spec": {
+                "maxUnavailable": 1,
+                "selector": {
+                    "matchLabels": {
+                        "app.kubernetes.io/instance": "karpenter",
+                        "app.kubernetes.io/name": "karpenter"
+                    }
+                }
+            },
+            "status": {
+                "conditions": [
+                    {
+                        "lastTransitionTime": "2026-12-15T15:03:23Z",
+                        "message": "",
+                        "observedGeneration": 1,
+                        "reason": "SufficientPods",
+                        "status": "True",
+                        "type": "DisruptionAllowed"
+                    }
+                ],
+                "currentHealthy": 2,
+                "desiredHealthy": 1,
+                "disruptionsAllowed": 1,
+                "expectedPods": 2,
+                "observedGeneration": 1
+            }
+        },
+        {
+            "apiVersion": "policy/v1",
+            "kind": "PodDisruptionBudget",
+            "metadata": {
+                "annotations": {
+                    "argocd.argoproj.io/tracking-id": "media:policy/PodDisruptionBudget:media/api",
+                    "kubectl.kubernetes.io/last-applied-configuration": "{\"apiVersion\":\"policy/v1\",\"kind\":\"PodDisruptionBudget\",\"metadata\":{\"annotations\":{\"argocd.argoproj.io/tracking-id\":\"media:policy/PodDisruptionBudget:media/api\"},\"name\":\"api\",\"namespace\":\"media\"},\"spec\":{\"maxUnavailable\":1,\"selector\":{\"matchLabels\":{\"app.kubernetes.io/name\":\"api\"}}}}\n"
+                },
+                "creationTimestamp": "2026-12-15T14:46:04Z",
+                "generation": 1,
+                "name": "api",
+                "namespace": "media",
+                "resourceVersion": "17503",
+                "uid": "763552d8-1ed4-4a44-af2e-0ee55a324f4f"
+            },
+            "spec": {
+                "maxUnavailable": 1,
+                "selector": {
+                    "matchLabels": {
+                        "app.kubernetes.io/name": "api"
+                    }
+                }
+            },
+            "status": {
+                "conditions": [
+                    {
+                        "lastTransitionTime": "2026-12-15T15:02:54Z",
+                        "message": "",
+                        "observedGeneration": 1,
+                        "reason": "SufficientPods",
+                        "status": "True",
+                        "type": "DisruptionAllowed"
+                    }
+                ],
+                "currentHealthy": 2,
+                "desiredHealthy": 1,
+                "disruptionsAllowed": 1,
+                "expectedPods": 2,
+                "observedGeneration": 1
+            }
+        }
+    ],
+    "kind": "List",
+    "metadata": {
+        "resourceVersion": ""
+    }
+}

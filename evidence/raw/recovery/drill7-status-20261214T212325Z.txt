@@ -1,0 +1,6 @@
+Drill 7 (status), client side, 2026-12-14T21:23:25Z
+asset 01a27651-4e31-7934-bf2c-2a75799197cd: 200 {"status":"READY","outputs":["metadata","thumbnail"]}
+  thumbnail download: 200, sha256 07ccef4ec6eaf11e65660519fe6ad4cbab8a936d6422a41bcbee7ffcdf5785fe
+asset 01a27651-4fe2-7717-86b3-4eb598b54b8d: 200 {"status":"READY","outputs":["metadata","thumbnail"]}
+  thumbnail download: 200, sha256 ba5c459012d97fce21cbd6d2753283a8e05413ce7fe9cdc3d3c87be3949476b6
+Finished. Results in tmp/results/drill7-status-20261214T212325Z.txt

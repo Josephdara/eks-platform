@@ -1,0 +1,32 @@
+Drill 7: DynamoDB write denial, server side (pairs with tmp/results/drill7-upload-*.txt and drill7-status-*.txt)
+Config: commit b7ab087, one worker, all switches off. Queue visibility timeout 300 s, maxReceiveCount 5.
+Imperative steps: inline policy drill-deny-asset-writes put on role eks-platform-worker and later deleted; reconcile Job generated from the CronJob with --pause-before-update 120 added
+Assets (test-user-1): X 01a27651-4e31-7934-bf2c-2a75799197cd, Y 01a27651-4fe2-7717-86b3-4eb598b54b8d
+
+Deny in place (put before 20:49)
+PASS  role inline policies: access, drill-deny-asset-writes; simulator UpdateItem explicitDeny, GetItem allowed
+PASS  retained/ plan with the deny in place: No changes (Terraform manages only the inline policy "access")
+X receives 20:49:31, 20:54:31, 20:59:31, 21:04:31, 21:09:31; Y receives 20:49:36, 20:54:36, 20:59:36, 21:04:36, 21:09:36
+      each: "message handling failed", AccessDeniedException on UpdateItem (the claim)
+21:14:59  both messages in the DLQ
+PASS  both records PENDING, no source_version, pending TTL (expires_at) still set
+Deny removed before 21:17; role inline policies: access; simulator UpdateItem allowed
+
+Paused reconcile (reconcile-pause-211719, --pause-before-update 120)
+21:19:22  Y: status_before PENDING, action set-failed, safe true
+21:19:38.543  replay of X's event (MessageId 1745b3ee-b41f-4f33-8139-b9c4aa1fa2dc) claimed by the worker during reconcile's pause on X
+21:19:38.987  X READY
+~21:21:24  X: status_before PENDING, status_now READY, action changed-meanwhile, safe false
+          summary: messages 2, actions {changed-meanwhile 1, set-failed 1}, still_hidden [], verdict not-ready, exit 1
+PASS  Y FAILED reason retries-exhausted, source_version bound (NkJDzBKP...), expires_at removed, no lease
+PASS  X READY with the worker's attempt f538685...; reconcile's conditional update did not overwrite the claim
+
+Unpaused reconcile (reconcile-212232): X terminal, Y already-failed, both safe; verdict ready
+
+Redrive
+21:22:57  start-message-move-task: COMPLETED, 2 moved
+21:22:57.660  X's message discarded: asset is already READY
+21:22:57.843  Y claimed from FAILED, attempt ac4b643f...
+21:22:58.235  Y READY
+PASS  both records READY with outputs, no reason, no lease, no expires_at
+PASS  work queue 0/0, DLQ 0/0; role eks-platform-worker has only the inline policy "access"

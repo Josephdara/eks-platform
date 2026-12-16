@@ -1,0 +1,6 @@
+Drill 7 (upload), client side, 2026-12-14T20:49:24Z
+asset 01a27651-4e31-7934-bf2c-2a75799197cd uploaded 20:49:30
+asset 01a27651-4fe2-7717-86b3-4eb598b54b8d uploaded 20:49:30
+asset 01a27651-4e31-7934-bf2c-2a75799197cd: 200 {"status":"PENDING"}
+asset 01a27651-4fe2-7717-86b3-4eb598b54b8d: 200 {"status":"PENDING"}
+Finished. Results in tmp/results/drill7-upload-20261214T204923Z.txt

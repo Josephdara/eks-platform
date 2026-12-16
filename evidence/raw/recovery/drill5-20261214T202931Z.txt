@@ -1,0 +1,14 @@
+Drill 5: size limits, 2026-12-14T20:29:31Z
+-- form upload over the limit
+asset 01a2763f-2654-7006-b8f6-654d43628358, max_bytes 10485760, file 10485761 bytes
+PASS  S3 refuses the oversized form upload: 400
+PASS  S3 error code: EntityTooLarge
+PASS  asset stays PENDING: PENDING
+-- direct write over the limit, bypassing the form
+asset 01a2763f-642f-769e-90e0-4e80f8a1c6c2, writing 10485761 bytes to s3://eks-platform-assets-<account-id>-us-east-1/incoming/<sub>/01a2763f-642f-769e-90e0-4e80f8a1c6c2 with the admin profile
+version sL.4I4oiYV.76.8YJJzR_LMEEJiefb9Z
+PASS  oversized object rejected: REJECTED
+PASS  rejection reason: size
+PASS  thumbnail request on the rejected asset: 404
+PASS  source version tagged for cleanup: true
+Drill 5 finished: 0 failure(s). Results in tmp/results/drill5-20261214T202931Z.txt

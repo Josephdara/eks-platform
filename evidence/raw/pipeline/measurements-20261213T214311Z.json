@@ -1,0 +1,127 @@
+{
+  "measured_at": "20261213T214311Z",
+  "cluster": {
+    "kubernetes_version": "v1.37.1-eks-91f89a9",
+    "nodes": "2 x m6i.large",
+    "allocatable_per_node": {
+      "cpu": "1930m",
+      "memory": "7276360Ki",
+      "pods": 29
+    },
+    "requests_before_probes": [
+      {
+        "node": "ip-10-40-43-69",
+        "cpu": "435m",
+        "memory": "550Mi"
+      },
+      {
+        "node": "ip-10-40-80-1",
+        "cpu": "460m",
+        "memory": "494Mi"
+      }
+    ]
+  },
+  "worker_image": {
+    "ref": "<account-id>.dkr.ecr.us-east-1.amazonaws.com/eks-platform/worker@sha256:67bb69df1a13cd16f9e7a9cf11a3ae9fe5733cf22c6e2605ec6edab46c2fd77a",
+    "compressed_mib": 377,
+    "pull_seconds": 5.882
+  },
+  "clamd": {
+    "container_start": "2026-12-13T21:40:18Z",
+    "limits_logged": "2026-12-13T21:40:26Z",
+    "memory_peak_after_startup_mib": 969,
+    "memory_peak_after_scans_mib": 1015,
+    "memory_current_after_scans_mib": 965,
+    "scans": [
+      {
+        "file": "clean.txt",
+        "result": "OK",
+        "exit": 0
+      },
+      {
+        "file": "eicar.txt",
+        "result": "Eicar-Test-Signature FOUND",
+        "exit": 1
+      },
+      {
+        "file": "at-limit.bin (52428800 bytes, random)",
+        "result": "OK",
+        "exit": 0
+      },
+      {
+        "file": "over-limit.bin (52428801 bytes, random)",
+        "result": "Heuristics.Limits.Exceeded.MaxFileSize FOUND",
+        "exit": 1
+      }
+    ],
+    "sizing": {
+      "rule": "peak plus 25 percent",
+      "peak_mib": 1015,
+      "computed_mib": 1269,
+      "request_and_limit": "1280Mi"
+    }
+  },
+  "pod_identity": {
+    "associations": [
+      {
+        "sa": "media/api",
+        "role": "eks-platform-api"
+      },
+      {
+        "sa": "media/worker",
+        "role": "eks-platform-worker"
+      }
+    ],
+    "api": {
+      "caller": "assumed-role/eks-platform-api",
+      "credentials_issued": "2026-12-13T21:41Z",
+      "credentials_expire": "2026-12-14T03:41:01Z"
+    },
+    "worker": {
+      "caller": "assumed-role/eks-platform-worker",
+      "credentials_issued": "2026-12-13T21:41Z",
+      "credentials_expire": "2026-12-14T03:41:04Z"
+    },
+    "s3_calls": [
+      {
+        "role": "worker",
+        "action": "PutObject",
+        "key": "processed/wp4-probe/worker.txt",
+        "expected": "allow",
+        "result": "allowed, aws:kms with bucket key"
+      },
+      {
+        "role": "worker",
+        "action": "PutObject",
+        "key": "incoming/test-owner/wp4-probe",
+        "expected": "deny",
+        "result": "AccessDenied"
+      },
+      {
+        "role": "api",
+        "action": "PutObject",
+        "key": "processed/wp4-probe/api.txt",
+        "expected": "deny",
+        "result": "AccessDenied"
+      }
+    ]
+  },
+  "pod_identity_agent": {
+    "main_container_requests": {
+      "cpu": "10m",
+      "memory": "32Mi"
+    },
+    "usage_per_pod": {
+      "cpu": "1m",
+      "memory": "8Mi"
+    },
+    "init_container_requests": "none; the add-on schema has no resources field for the init container"
+  },
+  "nat_gateway_window": {
+    "minute": "2026-12-13T21:40Z",
+    "bytes_in_from_destination": 156691844,
+    "aws_cli_image_compressed_bytes": 146878505,
+    "worker_image_compressed_bytes_not_seen_on_nat": 396072803
+  },
+  "probe_method": "temporary pods applied with kubectl (not GitOps), deleted after measurement"
+}

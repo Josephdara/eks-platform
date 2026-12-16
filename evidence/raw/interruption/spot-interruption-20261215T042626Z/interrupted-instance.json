@@ -1,0 +1,9 @@
+{
+    "id": "i-076ab1579e341373a",
+    "type": "c7i.large",
+    "az": "us-east-1b",
+    "lifecycle": "spot",
+    "launch": "2026-12-15T04:26:58+00:00",
+    "state": "terminated",
+    "reason": "User initiated (2026-12-15 04:30:31 GMT)"
+}

@@ -1,0 +1,175 @@
+{
+  "recorded_at": "2026-12-14T03:13:16Z",
+  "git_revision": "5538dc283963104aa4962f9c1ac6ac7c6e7dda4b",
+  "kubernetes_version": "v1.37.1-eks-91f89a9",
+  "bootstrap": {
+    "seconds_to_cluster_ready": 806,
+    "seconds_total": 898,
+    "result_file": "bootstrap/bootstrap-20261214T031035Z.json"
+  },
+  "images": {
+    "api": "<account-id>.dkr.ecr.us-east-1.amazonaws.com/eks-platform/api@sha256:fa56a346655097321050eeaa41ec2d61492db52bbc923c5809ee5da1a68c4df9",
+    "worker": "<account-id>.dkr.ecr.us-east-1.amazonaws.com/eks-platform/worker@sha256:22f29aee12d9365e7b38e788b714be9ec2f7f7ac83c2e46b126464fc655a12de",
+    "clamav_daily_version": 28210,
+    "clamav_daily_built": "2026-12-13T06:26:32Z"
+  },
+  "pod_checks": [
+    {
+      "check": "namespace media enforces Pod Security restricted; both pods admitted",
+      "verdict": "PASS"
+    },
+    {
+      "check": "running image IDs equal the digests pinned in Git (api, clamd, worker)",
+      "verdict": "PASS"
+    },
+    {
+      "check": "Pod Identity credential env vars and token mount injected into api and worker",
+      "verdict": "PASS"
+    },
+    {
+      "check": "clamd native sidecar started first (03:10:00Z); worker started after its startup probe passed (03:10:10Z)",
+      "verdict": "PASS"
+    },
+    {
+      "check": "0 container restarts",
+      "verdict": "PASS"
+    }
+  ],
+  "completion_checks": [
+    {
+      "id": "e2e-photo",
+      "verdict": "PASS",
+      "check": "photo: upload (204) to READY in 2 s; derivatives download through the API from the published keys",
+      "detail": "thumbnail 512x288 from processed/01a27288-1b41-7f12-bab3-112b2a8f2380/d6f0c077b6da4bc58cfe9081f24c1797/thumbnail.jpg; metadata {\"type\":\"jpeg\",\"width\":1920,\"height\":1080} from processed/01a27288-1b41-7f12-bab3-112b2a8f2380/d6f0c077b6da4bc58cfe9081f24c1797/metadata.json"
+    },
+    {
+      "id": "e2e-clip",
+      "verdict": "PASS",
+      "check": "clip: upload (204) to READY in 1 s; derivatives download through the API from the published keys",
+      "detail": "poster 512x288 from processed/01a27288-1d14-7cd8-810d-cf442904711d/618e38694aae4a2d9c0f9f17e22cf782/poster.jpg; metadata {\"type\":\"mp4\",\"width\":1280,\"height\":720,\"codec\":\"h264\",\"duration_seconds\":5.0} from processed/01a27288-1d14-7cd8-810d-cf442904711d/618e38694aae4a2d9c0f9f17e22cf782/metadata.json"
+    },
+    {
+      "id": "list",
+      "verdict": "PASS",
+      "check": "the asset list returns both assets as READY with the same outputs as their status",
+      "detail": "[{\"asset_id\":\"01a27288-1d14-7cd8-810d-cf442904711d\",\"status\":\"READY\",\"outputs\":[\"metadata\",\"poster\"]},{\"asset_id\":\"01a27288-1b41-7f12-bab3-112b2a8f2380\",\"status\":\"READY\",\"outputs\":[\"metadata\",\"thumbnail\"]}]"
+    },
+    {
+      "id": "form-other-key",
+      "verdict": "PASS",
+      "check": "the API-signed form refuses any other key",
+      "detail": "HTTP 403: Invalid according to Policy: Policy Condition failed: [\"eq\", \"$key\", \"incoming/test-owner/01a27288-3118-715f-9716-2a062348e57b\"]"
+    },
+    {
+      "id": "form-reuse",
+      "verdict": "PASS",
+      "check": "one form, two files to the same key: the bound version, the version the worker claimed and scanned, and the published thumbnail and metadata are the same file; both versions carry the cleanup tag",
+      "detail": "uploads 204/204; bound idIXWU9sI4EiMrp2GZgXuRPfCtQpxcb1 (20925 bytes, reuse-a.jpg); worker claimed idIXWU9sI4EiMrp2GZgXuRPfCtQpxcb1; metadata {\"type\":\"jpeg\",\"width\":1600,\"height\":900}; thumbnail 512x288; size:tag 266262:true,20925:true"
+    },
+    {
+      "id": "oversize-direct-write",
+      "verdict": "PASS",
+      "check": "a 50 MiB + 1 byte object written directly to incoming/ is REJECTED from HeadObject, before download",
+      "detail": "status {\"status\":\"REJECTED\",\"reason\":\"size\"}; worker: size: 52428801 bytes over 52428800"
+    },
+    {
+      "id": "wrong-bytes",
+      "verdict": "PASS",
+      "check": "a .jpg sent as image/jpeg whose bytes are not an image is REJECTED",
+      "detail": "upload 204; status {\"status\":\"REJECTED\",\"reason\":\"type\",\"outputs\":null}"
+    },
+    {
+      "id": "worker-cannot-write-incoming",
+      "verdict": "PASS",
+      "check": "the worker's Pod Identity role cannot upload to incoming/",
+      "detail": "eks-platform-worker AccessDenied; objects created: 0"
+    },
+    {
+      "id": "cleanup-tags",
+      "verdict": "PASS",
+      "check": "the accepted source version of every READY and REJECTED asset is tagged cleanup=true",
+      "detail": "photo(READY):true clip(READY):true oversize(REJECTED):true fake(REJECTED):true"
+    },
+    {
+      "id": "lifecycle",
+      "verdict": "PASS",
+      "check": "lifecycle: tagged incoming/ versions expire after 1 day; a 30-day prefix rule and a delete-marker rule back it up",
+      "detail": "[{\"ID\":\"expire-cleanup-tagged-incoming\",\"Status\":\"Enabled\",\"Filter\":{\"And\":{\"Prefix\":\"incoming/\",\"Tags\":[{\"Key\":\"cleanup\",\"Value\":\"true\"}],\"ObjectSizeGreaterThan\":0}},\"Expiration\":{\"Days\":1},\"NoncurrentVersionExpiration\":{\"NoncurrentDays\":1},\"AbortIncompleteMultipartUpload\":null},{\"ID\":\"expire-untagged-incoming\",\"Status\":\"Enabled\",\"Filter\":{\"Prefix\":\"incoming/\"},\"Expiration\":{\"Days\":30},\"NoncurrentVersionExpiration\":{\"NoncurrentDays\":30},\"AbortIncompleteMultipartUpload\":{\"DaysAfterInitiation\":1}},{\"ID\":\"remove-expired-delete-markers\",\"Status\":\"Enabled\",\"Filter\":{\"Prefix\":\"incoming/\"},\"Expiration\":{\"ExpiredObjectDeleteMarker\":true},\"NoncurrentVersionExpiration\":null,\"AbortIncompleteMultipartUpload\":null}]"
+    },
+    {
+      "id": "processed-objects-create-no-work",
+      "verdict": "PASS",
+      "check": "objects the worker writes to processed/ create no work item",
+      "detail": "window from 2026-12-14T03:10:51Z: incoming/ versions 8, EventBridge TriggeredRules 8, Invocations 8, FailedInvocations 0, work-queue NumberOfMessagesSent 8, processed/ objects written 10; worker handled 8 messages (5 ready, 2 rejected, 1 discarded); work queue, work DLQ and events DLQ empty"
+    }
+  ],
+  "measurements": {
+    "method": "cgroup v2 memory.peak and memory.current per container, read with kubectl exec; latency from upload completion to READY polled through the API",
+    "baseline_after_startup_mib": {
+      "clamd": {
+        "current": 959,
+        "peak": 964
+      },
+      "worker": {
+        "current": 52,
+        "peak": 57
+      },
+      "api": {
+        "current": 62
+      }
+    },
+    "after_largest_inputs_mib": {
+      "clamd": {
+        "current": 974,
+        "peak": 1245,
+        "limit": 1280
+      },
+      "worker": {
+        "current": 103,
+        "peak": 208,
+        "limit": 1024
+      },
+      "api": {
+        "current": 63,
+        "peak": 68,
+        "limit": 256
+      },
+      "note": "first worker pod, after the full check run and both largest inputs in sequence"
+    },
+    "inputs": [
+      {
+        "file": "PNG 7744x5164 (39.99 MP)",
+        "bytes": 3869113,
+        "upload_complete_to_ready_seconds": 2.7
+      },
+      {
+        "file": "MP4 H.264 1920x1080, 60 s",
+        "bytes": 49441051,
+        "upload_complete_to_ready_seconds": 5.8
+      }
+    ],
+    "note": "memory.peak includes page cache charged to the container, which the kernel can reclaim before an out-of-memory kill"
+  },
+  "clamd_memory_resize": {
+    "change": "clamd memory request and limit raised from 1280Mi to 1600Mi (peak 1,245 MiB plus 25 percent = 1,556 MiB)",
+    "git_revision": "20f6d0c",
+    "rollout": "Argo CD synced 20f6d0c; worker pod recreated, 2/2 ready, 0 restarts; clamd memory.max 1600 MiB",
+    "attribution_on_fresh_pod_mib": [
+      {
+        "input": "MP4 H.264 1920x1080, 60 s, 49,441,051 bytes",
+        "clamd_peak": 1009,
+        "clamd_anon_after": 960,
+        "clamd_file_cache": 0,
+        "worker_peak": 158,
+        "upload_complete_to_ready_seconds": 5.7
+      },
+      {
+        "input": "PNG 7744x5164 (39.99 MP), 3,869,113 bytes",
+        "clamd_peak": 1236,
+        "worker_peak": 158,
+        "upload_complete_to_ready_seconds": 2.7
+      }
+    ],
+    "finding": "the largest accepted image, not the largest video, sets the clamd peak"
+  }
+}

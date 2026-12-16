@@ -1,0 +1,744 @@
+== 14:23:06.760
+workers-9z8xw   m7i-flex.large   spot   us-east-1b   ip-10-40-67-182.ec2.internal   True   2m2s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   2m12s
+worker-79f7d8fd55-bt7q4   Running   <none>   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-f4rs4   Running   <none>   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-kfqwm   Running   <none>   ip-10-40-67-182.ec2.internal
+== 14:23:11.128
+workers-9z8xw   m7i-flex.large   spot   us-east-1b   ip-10-40-67-182.ec2.internal   True   2m6s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   2m16s
+worker-79f7d8fd55-bt7q4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-f4rs4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-fnkp6   Pending   <none>                 <none>
+worker-79f7d8fd55-jxqgt   Running   <none>                 ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-kfqwm   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+== 14:23:15.510
+workers-9z8xw   m7i-flex.large   spot   us-east-1b   ip-10-40-67-182.ec2.internal   True      2m11s
+workers-kdt4f                                                                       Unknown   3s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True      2m21s
+worker-79f7d8fd55-6tdg2   Pending   <none>                 <none>
+worker-79f7d8fd55-bt7q4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-f4rs4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-fnkp6   Pending   <none>                 <none>
+worker-79f7d8fd55-jxqgt   Running   <none>                 ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-kfqwm   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-vzsc5   Pending   <none>                 <none>
+== 14:23:19.950
+workers-9z8xw   m7i-flex.large   spot   us-east-1b   ip-10-40-67-182.ec2.internal   True      2m15s
+workers-kdt4f   m7i-flex.large   spot   us-east-1a                                  Unknown   7s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True      2m25s
+worker-79f7d8fd55-6tdg2   Pending   <none>                 <none>
+worker-79f7d8fd55-bt7q4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-f4rs4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-fnkp6   Pending   <none>                 <none>
+worker-79f7d8fd55-jxqgt   Running   <none>                 ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-kfqwm   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-vzsc5   Pending   <none>                 <none>
+== 14:23:24.375
+workers-9z8xw   m7i-flex.large   spot   us-east-1b   ip-10-40-67-182.ec2.internal   True      2m20s
+workers-kdt4f   m7i-flex.large   spot   us-east-1a                                  Unknown   12s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True      2m30s
+worker-79f7d8fd55-6tdg2   Pending   <none>                 <none>
+worker-79f7d8fd55-bt7q4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-f4rs4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-fnkp6   Pending   <none>                 <none>
+worker-79f7d8fd55-jxqgt   Running   <none>                 ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-kfqwm   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-vzsc5   Pending   <none>                 <none>
+== 14:23:28.899
+workers-9z8xw   m7i-flex.large   spot   us-east-1b   ip-10-40-67-182.ec2.internal   True      2m24s
+workers-kdt4f   m7i-flex.large   spot   us-east-1a                                  Unknown   16s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True      2m34s
+worker-79f7d8fd55-6tdg2   Pending   <none>                 <none>
+worker-79f7d8fd55-bt7q4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-f4rs4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-fnkp6   Pending   <none>                 <none>
+worker-79f7d8fd55-jxqgt   Running   <none>                 ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-kfqwm   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-vzsc5   Pending   <none>                 <none>
+== 14:23:33.305
+workers-9z8xw   m7i-flex.large   spot   us-east-1b   ip-10-40-67-182.ec2.internal   True      2m28s
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   Unknown   20s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True      2m38s
+worker-79f7d8fd55-6tdg2   Pending   <none>                 <none>
+worker-79f7d8fd55-bt7q4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-f4rs4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-fnkp6   Pending   <none>                 <none>
+worker-79f7d8fd55-jxqgt   Running   <none>                 ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-kfqwm   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-vzsc5   Pending   <none>                 <none>
+== 14:23:37.649
+workers-9z8xw   m7i-flex.large   spot   us-east-1b   ip-10-40-67-182.ec2.internal   True      2m33s
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   Unknown   25s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True      2m43s
+worker-79f7d8fd55-6tdg2   Pending   <none>                 <none>
+worker-79f7d8fd55-bt7q4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-f4rs4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-fnkp6   Pending   <none>                 <none>
+worker-79f7d8fd55-jxqgt   Running   <none>                 ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-kfqwm   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-vzsc5   Pending   <none>                 <none>
+== 14:23:42.034
+workers-9z8xw   m7i-flex.large   spot   us-east-1b   ip-10-40-67-182.ec2.internal   True      2m37s
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   Unknown   29s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True      2m47s
+worker-79f7d8fd55-6tdg2   Pending   <none>                 <none>
+worker-79f7d8fd55-bt7q4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-f4rs4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-fnkp6   Pending   <none>                 <none>
+worker-79f7d8fd55-jxqgt   Running   <none>                 ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-kfqwm   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-vzsc5   Pending   <none>                 <none>
+== 14:23:46.388
+workers-9z8xw   m7i-flex.large   spot   us-east-1b   ip-10-40-67-182.ec2.internal   True   2m42s
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   34s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   2m52s
+worker-79f7d8fd55-6tdg2   Pending   <none>                 ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-bt7q4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-f4rs4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-fnkp6   Pending   <none>                 ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>                 ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-kfqwm   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-vzsc5   Pending   <none>                 ip-10-40-59-208.ec2.internal
+== 14:23:50.754
+workers-9z8xw   m7i-flex.large   spot   us-east-1b   ip-10-40-67-182.ec2.internal   True   2m46s
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   38s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   2m56s
+worker-79f7d8fd55-6tdg2   Pending   <none>                 ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-bt7q4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-f4rs4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-fnkp6   Pending   <none>                 ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>                 ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-kfqwm   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-vzsc5   Pending   <none>                 ip-10-40-59-208.ec2.internal
+== 14:23:55.145
+workers-9z8xw   m7i-flex.large   spot   us-east-1b   ip-10-40-67-182.ec2.internal   True   2m50s
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   42s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   3m
+worker-79f7d8fd55-6tdg2   Pending   <none>                 ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-bt7q4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-f4rs4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-fnkp6   Pending   <none>                 ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>                 ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-kfqwm   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-vzsc5   Pending   <none>                 ip-10-40-59-208.ec2.internal
+== 14:23:59.506
+workers-9z8xw   m7i-flex.large   spot   us-east-1b   ip-10-40-67-182.ec2.internal   True   2m55s
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   47s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   3m5s
+worker-79f7d8fd55-6tdg2   Pending   <none>                 ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-bt7q4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-f4rs4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-fnkp6   Pending   <none>                 ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>                 ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-kfqwm   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-vzsc5   Pending   <none>                 ip-10-40-59-208.ec2.internal
+== 14:24:03.891
+workers-9z8xw   m7i-flex.large   spot   us-east-1b   ip-10-40-67-182.ec2.internal   True   2m59s
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   51s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   3m9s
+worker-79f7d8fd55-6tdg2   Pending   <none>                 ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-bt7q4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-f4rs4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-fnkp6   Pending   <none>                 ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>                 ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-kfqwm   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-vzsc5   Pending   <none>                 ip-10-40-59-208.ec2.internal
+== 14:24:08.225
+workers-9z8xw   m7i-flex.large   spot   us-east-1b   ip-10-40-67-182.ec2.internal   True   3m3s
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   55s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   3m13s
+worker-79f7d8fd55-6tdg2   Pending   <none>                 ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-bt7q4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-f4rs4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-fnkp6   Pending   <none>                 ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>                 ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-kfqwm   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-vzsc5   Pending   <none>                 ip-10-40-59-208.ec2.internal
+== 14:24:12.637
+workers-9z8xw   m7i-flex.large   spot   us-east-1b   ip-10-40-67-182.ec2.internal   True   3m8s
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   60s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   3m18s
+worker-79f7d8fd55-6tdg2   Pending   <none>                 ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-bt7q4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-f4rs4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-fnkp6   Pending   <none>                 ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>                 ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-kfqwm   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-vzsc5   Pending   <none>                 ip-10-40-59-208.ec2.internal
+== 14:24:17.002
+workers-9z8xw   m7i-flex.large   spot   us-east-1b   ip-10-40-67-182.ec2.internal   True   3m12s
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   64s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   3m22s
+worker-79f7d8fd55-6tdg2   Running     <none>                 ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-bt7q4   Running     2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-f4rs4   Succeeded   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-fnkp6   Running     <none>                 ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running     <none>                 ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-kfqwm   Running     2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-vzsc5   Running     <none>                 ip-10-40-59-208.ec2.internal
+== 14:24:21.582
+workers-9z8xw   m7i-flex.large   spot   us-east-1b   ip-10-40-67-182.ec2.internal   True   3m17s
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   69s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   3m27s
+worker-79f7d8fd55-6tdg2   Running   <none>                 ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-bt7q4   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>                 ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>                 ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-kfqwm   Running   2026-12-15T14:24:40Z   ip-10-40-67-182.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>                 ip-10-40-59-208.ec2.internal
+== 14:24:26.108
+workers-9z8xw   m7i-flex.large   spot   us-east-1b   ip-10-40-67-182.ec2.internal   True   3m21s
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   73s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   3m31s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:24:30.677
+workers-9z8xw   m7i-flex.large   spot   us-east-1b   ip-10-40-67-182.ec2.internal   True   3m26s
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   78s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   3m36s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:24:35.100
+workers-9z8xw   m7i-flex.large   spot   us-east-1b   ip-10-40-67-182.ec2.internal   True   3m30s
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   82s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   3m40s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:24:39.606
+workers-9z8xw   m7i-flex.large   spot   us-east-1b   ip-10-40-67-182.ec2.internal   True   3m35s
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   87s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   3m45s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:24:44.045
+workers-9z8xw   m7i-flex.large   spot   us-east-1b   ip-10-40-67-182.ec2.internal   True   3m39s
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   91s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   3m49s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:24:48.583
+workers-9z8xw   m7i-flex.large   spot   us-east-1b   ip-10-40-67-182.ec2.internal   True   3m44s
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   96s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   3m54s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:24:53.011
+workers-9z8xw   m7i-flex.large   spot   us-east-1b   ip-10-40-67-182.ec2.internal   True   3m48s
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   100s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   3m58s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:24:57.537
+workers-9z8xw   m7i-flex.large   spot   us-east-1b   ip-10-40-67-182.ec2.internal   True   3m53s
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   105s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   4m3s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:25:01.986
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   109s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   4m7s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:25:06.411
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   114s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   4m12s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:25:10.867
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   118s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   4m16s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:25:15.406
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   2m3s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   4m21s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:25:19.866
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   2m7s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   4m25s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:25:24.278
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   2m11s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   4m29s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:25:28.790
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   2m16s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   4m34s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:25:33.330
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   2m20s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   4m38s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:25:37.780
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   2m25s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   4m43s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:25:42.177
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   2m29s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   4m47s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:25:46.600
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   2m34s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   4m52s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:25:51.059
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   2m38s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   4m56s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:25:55.507
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   2m43s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   5m1s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:25:59.918
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   2m47s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   5m5s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:26:04.293
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   2m51s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   5m9s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:26:08.686
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   2m56s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   5m14s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:26:13.134
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   3m
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   5m18s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:26:17.667
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   3m5s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   5m23s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:26:22.076
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   3m9s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   5m27s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:26:26.471
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   3m14s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   5m32s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:26:30.847
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   3m18s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   5m36s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:26:35.148
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   3m22s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   5m40s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:26:39.520
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   3m27s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   5m45s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:26:43.834
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   3m31s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   5m49s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:26:48.241
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   3m35s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   5m53s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:26:52.568
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   3m40s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   5m58s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:26:56.920
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   3m44s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   6m2s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:27:01.248
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   3m48s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   6m6s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:27:05.581
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   3m53s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   6m11s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:27:09.982
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   3m57s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   6m15s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:27:14.310
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   4m1s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   6m19s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:27:18.698
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   4m6s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   6m24s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:27:23.029
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   4m10s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   6m28s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:27:27.376
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   4m14s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   6m32s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:27:31.699
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   4m19s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   6m37s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:27:36.053
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   4m23s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   6m41s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:27:40.355
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   4m27s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   6m45s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:27:44.669
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   4m32s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   6m50s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:27:49.123
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   4m36s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   6m54s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:27:53.501
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   4m41s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   6m59s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:27:57.832
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   4m45s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   7m3s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:28:02.189
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   4m49s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   7m7s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:28:06.503
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   4m54s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   7m12s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:28:10.970
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   4m58s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   7m16s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:28:15.359
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   5m3s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   7m21s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:28:19.734
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   5m7s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   7m25s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:28:24.052
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   5m11s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   7m29s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:28:28.380
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   5m16s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   7m34s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:28:32.754
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   5m20s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   7m38s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:28:37.101
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   5m24s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   7m42s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:28:41.440
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   5m29s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   7m47s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:28:45.921
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   5m33s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   7m51s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:28:50.265
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   5m37s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   7m55s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:28:54.599
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   5m42s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   8m
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:28:58.961
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   5m46s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   8m4s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:29:03.302
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   5m50s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   8m8s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:29:07.695
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   5m55s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   8m13s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:29:12.123
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   5m59s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   8m17s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:29:16.515
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   6m4s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   8m22s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:29:20.919
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   6m8s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   8m26s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:29:25.358
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   6m12s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   8m30s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:29:29.697
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   6m17s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   8m35s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:29:34.009
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   6m21s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   8m39s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:29:38.374
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   6m26s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   8m44s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:29:42.747
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   6m30s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   8m48s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:29:47.114
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   6m34s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   8m52s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:29:51.515
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   6m39s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   8m57s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:29:55.897
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   6m43s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   9m1s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:30:00.226
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   6m47s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   9m5s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal
+== 14:30:04.606
+workers-kdt4f   m7i-flex.large   spot   us-east-1a   ip-10-40-59-208.ec2.internal   True   6m52s
+workers-pdqdq   c8i-flex.large   spot   us-east-1b   ip-10-40-75-144.ec2.internal   True   9m10s
+worker-79f7d8fd55-6tdg2   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-fnkp6   Running   <none>   ip-10-40-59-208.ec2.internal
+worker-79f7d8fd55-jxqgt   Running   <none>   ip-10-40-75-144.ec2.internal
+worker-79f7d8fd55-vzsc5   Running   <none>   ip-10-40-59-208.ec2.internal

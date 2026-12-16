@@ -1,0 +1,7 @@
+Drill 6: scale in during a job, client side, 2026-12-14T20:36:25Z
+asset: 01a27645-6e9f-7371-8414-047ce07ed2e5 (uploaded 20:36:31)
+20:36:31 status PENDING
+20:36:42 status PROCESSING
+20:40:35 status READY
+API thumbnail download: 200, sha256 07ccef4ec6eaf11e65660519fe6ad4cbab8a936d6422a41bcbee7ffcdf5785fe
+Client side finished. Results in tmp/results/drill6-20261214T203625Z.txt

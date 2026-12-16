@@ -1,0 +1,98 @@
+{
+  "profile": {
+    "started_at": "2026-12-15T14:20:38.896Z",
+    "api": "https://api.eks.josephdara.com",
+    "images": 16,
+    "videos": 4,
+    "image_bytes": [
+      97895,
+      99422,
+      100187,
+      100284,
+      100351,
+      100499,
+      101101,
+      101139,
+      101496,
+      101498,
+      101503,
+      101518,
+      101837,
+      101998,
+      102054,
+      102456
+    ],
+    "video_bytes": [
+      1598133,
+      1622015,
+      1744146,
+      1757214
+    ],
+    "concurrency": 10,
+    "users": 2,
+    "start_state": "cold",
+    "note": "READY times come from the record's updated_at, which has one-second resolution."
+  },
+  "timeline_seconds_from_start": {
+    "first_upload_complete": 2.6,
+    "first_worker_pod_created": 14.1,
+    "first_worker_node_created": 38.1,
+    "first_worker_node_ready": 48.1,
+    "first_worker_pod_ready_clamd_answering": 69.1,
+    "first_asset_ready": 189.1,
+    "queue_drained": 860.5,
+    "back_to_zero_worker_nodes": 1070.5
+  },
+  "peak": {
+    "worker_pods_running": 6,
+    "desired_replicas": 4,
+    "worker_nodes": 3
+  },
+  "worker_nodes": [
+    {
+      "created": "2026-12-15T14:21:17Z",
+      "instance_type": "c8i-flex.large",
+      "zone": "us-east-1b",
+      "capacity_type": "spot",
+      "ready": "2026-12-15T14:21:27Z"
+    },
+    {
+      "created": "2026-12-15T14:21:25Z",
+      "instance_type": "m7i-flex.large",
+      "zone": "us-east-1b",
+      "capacity_type": "spot",
+      "ready": "2026-12-15T14:21:36Z"
+    },
+    {
+      "created": "2026-12-15T14:23:33Z",
+      "instance_type": "m7i-flex.large",
+      "zone": "us-east-1a",
+      "capacity_type": "spot",
+      "ready": "2026-12-15T14:23:43Z"
+    }
+  ],
+  "assets": {
+    "uploaded": 20,
+    "upload_failures": 0,
+    "by_status": {
+      "READY": 20
+    },
+    "not_finished": 0,
+    "duplicates": 0,
+    "outputs_checked": 20,
+    "outputs_valid_jpeg": 20
+  },
+  "upload_to_ready_seconds": {
+    "count": 20,
+    "p50": 548.4800000190735,
+    "p95": 815.1589999198914,
+    "max": 815.4949998855591
+  },
+  "api_health_probe": {
+    "requests": 566,
+    "failures": 4,
+    "max_ms": 5056
+  },
+  "dlq_messages_max": 0,
+  "sampler_errors": 0
+}

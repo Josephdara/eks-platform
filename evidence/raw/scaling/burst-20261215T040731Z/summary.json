@@ -1,0 +1,123 @@
+{
+  "profile": {
+    "started_at": "2026-12-15T04:07:31.368Z",
+    "api": "https://api.eks.josephdara.com",
+    "images": 40,
+    "videos": 10,
+    "image_bytes": [
+      97895,
+      98669,
+      98813,
+      99145,
+      99285,
+      99292,
+      99299,
+      99422,
+      99821,
+      99910,
+      99913,
+      99958,
+      100093,
+      100112,
+      100158,
+      100178,
+      100187,
+      100188,
+      100245,
+      100284,
+      100351,
+      100365,
+      100382,
+      100405,
+      100499,
+      100549,
+      100576,
+      100630,
+      100701,
+      100711,
+      101101,
+      101139,
+      101496,
+      101498,
+      101503,
+      101518,
+      101837,
+      101998,
+      102054,
+      102456
+    ],
+    "video_bytes": [
+      1598133,
+      1622015,
+      1712519,
+      1744146,
+      1757214
+    ],
+    "concurrency": 10,
+    "users": 2,
+    "start_state": "cold",
+    "note": "READY times come from the record's updated_at, which has one-second resolution."
+  },
+  "timeline_seconds_from_start": {
+    "first_upload_complete": 2.4,
+    "first_worker_pod_created": 21.6,
+    "first_worker_node_created": 44.6,
+    "first_worker_node_ready": 55.6,
+    "first_worker_pod_ready_clamd_answering": 75.6,
+    "first_asset_ready": 76.6,
+    "queue_drained": 114.3,
+    "back_to_zero_worker_nodes": 347.2
+  },
+  "peak": {
+    "worker_pods_running": 10,
+    "desired_replicas": 10,
+    "worker_nodes": 3
+  },
+  "worker_nodes": [
+    {
+      "created": "2026-12-15T04:08:16Z",
+      "instance_type": "c7i-flex.large",
+      "zone": "us-east-1b",
+      "capacity_type": "spot",
+      "ready": "2026-12-15T04:08:27Z"
+    },
+    {
+      "created": "2026-12-15T04:08:23Z",
+      "instance_type": "m7i.large",
+      "zone": "us-east-1b",
+      "capacity_type": "spot",
+      "ready": "2026-12-15T04:08:33Z"
+    },
+    {
+      "created": "2026-12-15T04:08:40Z",
+      "instance_type": "m7i.xlarge",
+      "zone": "us-east-1b",
+      "capacity_type": "spot",
+      "ready": "2026-12-15T04:08:49Z"
+    }
+  ],
+  "assets": {
+    "uploaded": 50,
+    "upload_failures": 0,
+    "by_status": {
+      "READY": 50
+    },
+    "not_finished": 0,
+    "duplicates": 0,
+    "outputs_checked": 50,
+    "outputs_valid_jpeg": 50
+  },
+  "upload_to_ready_seconds": {
+    "count": 50,
+    "p50": 81.1010000705719,
+    "p95": 85.65400004386902,
+    "max": 85.94700002670288
+  },
+  "api_health_probe": {
+    "requests": 229,
+    "failures": 0,
+    "max_ms": 161
+  },
+  "dlq_messages_max": 0,
+  "sampler_errors": 0
+}

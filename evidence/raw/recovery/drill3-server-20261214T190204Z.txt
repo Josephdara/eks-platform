@@ -1,0 +1,20 @@
+Drill 3: duplicate during a long job, server side (pairs with tmp/results/drill3-20261214T190204Z.txt)
+Config: commit d79ce03, worker replicas 2, TEST_EXTRA_JOB_SECONDS=480, pause 0, lease 90 s, heartbeat 30 s
+Asset 01a275ef-17fc-7d9d-95d6-d23042dd893c, owner test-user-1
+
+19:02:14.447  pod worker-6895bf7758-mvpv2 claimed attempt 66273dbe4f4f4f95abc5b2f982a1ba66, message cc725a6b-b0f8-4cb9-b2fd-e9c9abb3ba4e
+19:02:14.628  holding the job 480 s (after scan and type check)
+19:02:23      record PROCESSING, lease_expires_at 1797275024, expires_at absent
+19:02:55.769  duplicate (same key and version, MessageId a7c60da1-daf9-44fd-b374-cea871773023) deleted by pod worker-6895bf7758-9dctd: "duplicate message=... deleted; the recorded message drives retries"
+19:03:03      record PROCESSING, lease_expires_at 1797275054 (heartbeat moved it 30 s), attempt and work_message_id unchanged, updated_at unchanged, expires_at absent; work queue 0 visible / 1 in flight
+19:10:14.889  READY, 480 s hold completed under one lease held by heartbeats
+
+PASS  duplicate dropped without a second claim; attempt_id and work_message_id unchanged
+PASS  lease renewed by heartbeat during the hold
+PASS  expires_at absent while PROCESSING and at READY; no lease_expires_at at READY
+PASS  one attempt prefix in processed/<asset>/ (metadata.json, thumbnail.jpg)
+PASS  API thumbnail sha256 07ccef4e... = S3 object at the attempt prefix
+PASS  work queue 0 / 0, DLQ 0
+PASS  metrics: 9dctd {result="discarded"} 1; mvpv2 {result="ready"} 1
+NOTE  the original message's receive count is not readable after deletion; one "claimed" line for the asset across both pods is the evidence of a single delivery to processing
+GAP   the record outliving its original expiry (form expiry plus 14 days) was not observed over time; checked as the TTL attribute (expires_at, the table's TTL attribute) being removed at claim and absent at READY

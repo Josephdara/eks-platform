@@ -1,0 +1,17 @@
+Drill 2: stale attempt, server side (pairs with tmp/results/drill2-20261214T184420Z.txt)
+Config: commit c0cdd9f, worker replicas 2, TEST_PAUSE_FIRST_ATTEMPT_SECONDS=240, lease 90 s, visibility margin 30 s
+Asset 01a275de-cbcc-73e9-b96e-b3444676fda3, owner test-user-1
+
+18:44:26.705  pod worker-7898d7b8cd-7jwhj (A) claimed attempt 88a43e2ff7a04133b757be4df2fbaf57
+18:44:27.024  A wrote derivatives under processed/<asset>/88a43e2f.../ and paused 240 s, heartbeat stopped
+18:46:26.759  pod worker-7898d7b8cd-5w4g9 (B) claimed attempt 3d87fe5b5d5a4d01a11446dc1374aae6 (120 s after A: lease plus margin)
+18:46:27.119  B published READY
+18:48:27.143  A woke: "lost its lease and did not publish"
+18:49:57.859  replayed original event (MessageId 34fdc424-b336-4ee5-af8d-ed53b28e58e1) discarded by B: "asset is already READY"
+
+PASS  record READY, attempt_id = B, outputs under B's prefix, no lease_expires_at, no expires_at, updated_at 18:46:27Z unchanged after replay
+PASS  API thumbnail sha256 07ccef4e... = S3 object at B's prefix
+NOTE  A's unpublished thumbnail is byte-identical (same input, deterministic output); the record pointing at B's key is the evidence of which attempt was published
+PASS  processed/<asset>/ holds 4 objects (2 per attempt); A's are unreferenced
+PASS  work queue 0 visible / 0 in flight, DLQ 0
+PASS  metrics: A media_worker_jobs_total{result="lost"} 1; B {result="ready"} 1, {result="discarded"} 1

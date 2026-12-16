@@ -1,0 +1,17 @@
+Drill 8: teardown after the recovery drills
+Config: commit b7ab087, all drill switches off
+
+From the down.sh output, read at the time of the run
+PASS  terraform destroy on platform/: 40 destroyed
+NOTE  slowest deletions: node group 4 min 8 s, EKS cluster 2 min 57 s, NAT gateway 50 s
+PASS  orphan check: clear on all 14 checks
+
+Re-checked read-only at 2026-12-14T21:55:00Z
+PASS  check-orphans.sh: clear on all 14 checks (EKS cluster, EC2 instances, load balancers, target groups, network interfaces, security groups, EBS volumes, launch templates, instance profiles, NAT gateways, Elastic IPs, VPCs, log groups, ExternalDNS records)
+PASS  platform/ state: 0 resources
+PASS  Route 53 zone holds only NS, SOA and the certificate validation CNAME; no A, AAAA or TXT records left by ExternalDNS
+PASS  ACM certificate for the API: ISSUED, InUseBy 0, expires 2027-06-30; RenewalEligibility INELIGIBLE while no load balancer uses it
+PASS  retained/ plan: no changes
+PASS  work queue, work DLQ and events DLQ: 0 visible, 0 in flight
+PASS  role eks-platform-worker has only its Terraform-managed inline policy "access"
+NOTE  the down.sh terminal output itself was not saved to a file; the figures above were read from it during the run

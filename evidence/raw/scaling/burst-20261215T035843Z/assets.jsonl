@@ -1,0 +1,3 @@
+{"asset_id": "01a277da-4d68-7b8b-a441-9f5d3aca6c10", "status": "READY", "updated_at": "2026-12-15T03:59:48Z", "outputs": ["metadata", "thumbnail"], "reason": null, "output_jpeg": true}
+{"asset_id": "01a277da-4d6b-71ae-90af-1f641dc79ef8", "status": "READY", "updated_at": "2026-12-15T03:59:47Z", "outputs": ["metadata", "thumbnail"], "reason": null, "output_jpeg": true}
+{"asset_id": "01a277da-4d6c-7581-8e0e-a1548d31324f", "status": "READY", "updated_at": "2026-12-15T03:59:48Z", "outputs": ["metadata", "poster"], "reason": null, "output_jpeg": true}

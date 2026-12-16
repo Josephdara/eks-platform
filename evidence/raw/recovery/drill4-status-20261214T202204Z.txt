@@ -1,0 +1,2 @@
+Drill 4 (status), client side, 2026-12-14T20:22:04Z
+asset 01a275fe-bdf4-7913-85dc-8996b04a9c21: 200 {"status":"FAILED","reason":"retries-exhausted"}

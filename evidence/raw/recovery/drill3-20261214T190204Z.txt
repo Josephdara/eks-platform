@@ -1,0 +1,7 @@
+Drill 3: duplicate during a long job, client side, 2026-12-14T19:02:04Z
+asset: 01a275ef-17fc-7d9d-95d6-d23042dd893c (uploaded 19:02:13)
+19:02:13 status PENDING
+19:02:23 status PROCESSING
+19:10:20 status READY
+API thumbnail download: 200, sha256 07ccef4ec6eaf11e65660519fe6ad4cbab8a936d6422a41bcbee7ffcdf5785fe
+Client side finished. Results in tmp/results/drill3-20261214T190204Z.txt

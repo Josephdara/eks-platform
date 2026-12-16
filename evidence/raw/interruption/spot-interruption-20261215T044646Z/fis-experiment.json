@@ -1,0 +1,53 @@
+{
+    "experiment": {
+        "id": "EXP64XUi7LGzrmMFx",
+        "arn": "arn:aws:fis:us-east-1:<account-id>:experiment/EXP64XUi7LGzrmMFx",
+        "experimentTemplateId": "EXT8tFfUf3cnLoHRJ",
+        "roleArn": "arn:aws:iam::<account-id>:role/eks-platform-fis",
+        "state": {
+            "status": "completed",
+            "reason": "Experiment completed."
+        },
+        "targets": {
+            "worker-nodes": {
+                "resourceType": "aws:ec2:spot-instance",
+                "resourceTags": {
+                    "eks:eks-cluster-name": "eks-platform",
+                    "karpenter.sh/nodepool": "workers"
+                },
+                "selectionMode": "COUNT(1)"
+            }
+        },
+        "actions": {
+            "interrupt-one-worker-node": {
+                "actionId": "aws:ec2:send-spot-instance-interruptions",
+                "parameters": {
+                    "durationBeforeInterruption": "PT2M"
+                },
+                "targets": {
+                    "SpotInstances": "worker-nodes"
+                },
+                "state": {
+                    "status": "completed",
+                    "reason": "Action was completed."
+                },
+                "startTime": "2026-12-14T23:48:34.645000-05:00",
+                "endTime": "2026-12-14T23:48:35.033000-05:00"
+            }
+        },
+        "stopConditions": [
+            {
+                "source": "none"
+            }
+        ],
+        "creationTime": "2026-12-14T23:48:22.709000-05:00",
+        "startTime": "2026-12-14T23:48:22.983000-05:00",
+        "endTime": "2026-12-14T23:48:35.385000-05:00",
+        "tags": {},
+        "experimentOptions": {
+            "accountTargeting": "single-account",
+            "emptyTargetResolutionMode": "fail",
+            "actionsMode": "run-all"
+        }
+    }
+}

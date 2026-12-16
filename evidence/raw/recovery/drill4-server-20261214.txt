@@ -1,0 +1,42 @@
+Drill 4: malware and scanner outage, server side
+(pairs with tmp/results/drill4-malware-20261214T191239Z.txt and drill4-status-*.txt / drill4-outage-*.txt)
+
+Part A, malware (config d79ce03: TEST_EXTRA_JOB_SECONDS=480, which runs after the type check and so never applied; scan runs first)
+Asset 01a275f8-cce5-7d3a-9388-228157d9a2aa, test-user-1, 68-byte EICAR test file uploaded as an image
+19:12:51.074  pod worker-6895bf7758-9dctd claimed attempt 5a42121de221412f99517b8b27aa2091
+19:12:51.258  rejected: malware: Eicar-Test-Signature
+19:12:51.326  REJECTED
+PASS  API REJECTED reason malware; thumbnail request 404
+PASS  record: no outputs, no lease, no expires_at; 0 objects under processed/<asset>/
+PASS  source version tagged cleanup=true (1-day lifecycle rule)
+19:15:06.459  replay of the same key and version (MessageId a0d2a889-39d9-4646-b840-9b80b03680ec) discarded: asset is already REJECTED
+PASS  record unchanged after replay (updated_at 19:12:51Z)
+
+Part B, scanner outage (config cffac64: TEST_SCANNER_UNAVAILABLE=true, other switches 0)
+Asset 01a275fe-bdf4-7913-85dc-8996b04a9c21, test-user-2, work message 1cd24dfc-4cc2-4ade-a2c7-f6625ba6198d
+receive 1  19:19:19  worker-649786b865-2gsvw  will retry: clamd unavailable
+receive 2  19:19:49  worker-649786b865-4t2rd  (+30 s)
+receive 3  19:20:50  worker-649786b865-4t2rd  (+60 s)
+receive 4  19:22:50  worker-649786b865-2gsvw  (+120 s)
+receive 5  19:26:50  worker-649786b865-2gsvw  (+240 s)
+~19:32     message in the DLQ (+300 s, maxReceiveCount 5)
+PASS  record stuck as designed: PROCESSING, lease_expires_at 0, work_message_id = the DLQ message, no expires_at
+PASS  API showed PROCESSING (20:21:03)
+20:21:31  reconcile-202129: action set-failed, safe true; summary messages 1, still_hidden [], verdict ready
+PASS  record FAILED reason retries-exhausted, no lease, no expires_at; API showed FAILED retries-exhausted (20:22:04)
+NOTE  DLQ ApproximateReceiveCount reached 8 before the redrive: 5 work receives, 1 reconcile read, 2 operator inspections at visibility 0
+
+Redrive (config 89b7d92: all switches off)
+20:24:54  start-message-move-task DLQ -> work queue: COMPLETED, 1 moved
+20:24:55.012  pod worker-7fd649d544-vzrv6 claimed the FAILED asset, attempt 0aff3d9a99854fe58fd7d22ddfb25540 (moved message has a new MessageId, 5a399e3b-1718-4e8e-b4fc-332a6112a70d)
+20:24:55.498  READY
+PASS  record READY, outputs metadata and thumbnail, reason removed, no lease, no expires_at
+PASS  API READY; thumbnail download 200, sha256 ba5c4590... (same as drill 1 for the same image)
+
+Stale DLQ message
+20:26:xx  stale copy (MessageId 3c0d77a1-2c25-4d80-baf2-ff4b07c674ad) sent directly to the DLQ
+          reconcile-202634: action terminal, status_before READY, safe true; verdict ready
+20:26:53  start-message-move-task: COMPLETED, 1 moved
+20:26:53.654  pod worker-7fd649d544-hdd66: discarded: asset is already READY
+PASS  record unchanged (attempt 0aff3d9a..., updated_at 20:24:55Z)
+PASS  work queue 0/0, DLQ 0/0
